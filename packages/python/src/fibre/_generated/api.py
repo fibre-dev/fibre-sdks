@@ -283,7 +283,7 @@ class Gpu(TypedDict):
 
 class Plans(TypedDict):
     per_month: float
-    concurrent_sandboxes: int
+    sandboxes: int
     wakes_per_day: int
 
 

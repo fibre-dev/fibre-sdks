@@ -40,7 +40,7 @@ export type ErrorAnswer = Schemas["Error"];
 export type Runtime = "standard" | "vm";
 /** What a sandbox needs: the first five call for `vm`; `browser` and `desktop` start it with those ready. */
 export type Need = "docker" | "fuse" | "cgroups" | "loop" | "iptables" | "browser" | "desktop";
-export type Size = "small" | "default" | "large" | "xlarge";
+export type Size = "xsmall" | "small" | "medium" | "large" | "xlarge";
 
 /** A command: a string runs in `sh -c`, an array is the program and its arguments. */
 export type CommandLine = string | string[];

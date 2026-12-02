@@ -61,7 +61,7 @@ class AsyncSandbox:
         Create and start a sandbox; the answer comes once it is running.
 
         :param image: the image to run; Fibre's default image (a shell, Python, Node, git and a browser) unless given.
-        :param size: ``small``, ``default``, ``large`` or ``xlarge``.
+        :param size: ``xsmall``, ``small``, ``medium``, ``large`` or ``xlarge``; ``small`` if left out.
         :param runtime: ``standard`` for most work, ``vm`` for a full virtual machine with its own kernel; Fibre picks
             unless given.
         :param needs: what it needs: ``docker``, ``fuse``, ``cgroups``, ``loop``, ``iptables`` (these call for

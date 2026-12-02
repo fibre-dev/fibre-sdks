@@ -706,7 +706,7 @@ export interface components {
             image: string | null;
             cpu_cores: number;
             memory_mb: number;
-            /** @description Writable disk: small 10, default 20, large 40, xlarge 80 */
+            /** @description Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80 */
             disk_gb: number;
             /** @enum {string} */
             runtime: "standard" | "vm";
@@ -899,7 +899,8 @@ export interface components {
             plans: {
                 [key: string]: {
                     per_month: number;
-                    concurrent_sandboxes: number;
+                    /** @description Sandboxes kept, awake or asleep */
+                    sandboxes: number;
                     wakes_per_day: number;
                 } & {
                     [key: string]: unknown;
@@ -977,7 +978,7 @@ export interface operations {
                             image: string | null;
                             cpu_cores: number;
                             memory_mb: number;
-                            /** @description Writable disk: small 10, default 20, large 40, xlarge 80 */
+                            /** @description Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80 */
                             disk_gb: number;
                             /** @enum {string} */
                             runtime: "standard" | "vm";
@@ -1033,7 +1034,7 @@ export interface operations {
                 "application/json": {
                     image?: string;
                     /** @enum {string} */
-                    size?: "small" | "default" | "large" | "xlarge";
+                    size?: "xsmall" | "small" | "medium" | "large" | "xlarge";
                     cpu_cores?: number;
                     memory_mb?: number;
                     env_vars?: {
@@ -1075,7 +1076,7 @@ export interface operations {
                         image: string | null;
                         cpu_cores: number;
                         memory_mb: number;
-                        /** @description Writable disk: small 10, default 20, large 40, xlarge 80 */
+                        /** @description Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80 */
                         disk_gb: number;
                         /** @enum {string} */
                         runtime: "standard" | "vm";
@@ -1156,7 +1157,7 @@ export interface operations {
                         image: string | null;
                         cpu_cores: number;
                         memory_mb: number;
-                        /** @description Writable disk: small 10, default 20, large 40, xlarge 80 */
+                        /** @description Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80 */
                         disk_gb: number;
                         /** @enum {string} */
                         runtime: "standard" | "vm";
@@ -1266,7 +1267,7 @@ export interface operations {
                         image: string | null;
                         cpu_cores: number;
                         memory_mb: number;
-                        /** @description Writable disk: small 10, default 20, large 40, xlarge 80 */
+                        /** @description Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80 */
                         disk_gb: number;
                         /** @enum {string} */
                         runtime: "standard" | "vm";
@@ -3258,7 +3259,8 @@ export interface operations {
                         plans: {
                             [key: string]: {
                                 per_month: number;
-                                concurrent_sandboxes: number;
+                                /** @description Sandboxes kept, awake or asleep */
+                                sandboxes: number;
                                 wakes_per_day: number;
                             } & {
                                 [key: string]: unknown;

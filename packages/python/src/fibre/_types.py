@@ -24,7 +24,7 @@ Runtime = Literal["standard", "vm"]
 """Where a sandbox runs: ``standard`` for most work, ``vm`` for a full virtual machine with its own kernel."""
 Need = Literal["docker", "fuse", "cgroups", "loop", "iptables", "browser", "desktop"]
 """What a sandbox needs: the first five call for ``vm``; ``browser`` and ``desktop`` start it with those ready."""
-Size = Literal["small", "default", "large", "xlarge"]
+Size = Literal["xsmall", "small", "medium", "large", "xlarge"]
 
 CommandLine = str | list[str]
 """A command: a string runs in ``sh -c``, a list is the program and its arguments."""

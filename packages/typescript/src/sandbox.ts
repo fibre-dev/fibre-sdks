@@ -7,7 +7,7 @@ import type { BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink
 export interface SandboxCreateOptions {
   /** The image to run. Left out: fibre's default image (a shell, Python, Node, git and a browser). */
   image?: string;
-  /** small, default, large or xlarge. */
+  /** xsmall, small, medium, large or xlarge; small if left out. */
   size?: Size;
   /** `standard` for most work, `vm` for a full virtual machine with its own kernel. Left out, fibre picks. */
   runtime?: Runtime;
