@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Fibre, FibreError, NotFoundError, RateLimitError, Sandbox, ServerError, TimeoutError, VERSION } from "../../src/index.js";
+import { Fibre, FibreError, NotFoundError, RateLimitError, Sandbox, Secret, ServerError, TimeoutError, VERSION } from "../../src/index.js";
 
 // a fake fetch: answers in order, records every request
 type Answer = { status?: number; json?: unknown; text?: string; chunks?: string[] } | Error;
@@ -160,5 +160,22 @@ describe("sandboxes and files", () => {
     expect(f.calls[0].method).toBe("PUT");
     expect(f.calls[0].url.searchParams.get("path")).toBe("/w/a.bin");
     expect(f.calls[0].body).toEqual(new Uint8Array([0, 1, 2]));
+  });
+
+  it("secrets: named on create and on a command, and set / list / get / delete", async () => {
+    const info = { name: "OPENAI_API_KEY", version: 1, created_at: "2026-11-21T00:00:00Z", updated_at: "2026-11-21T00:00:00Z" };
+    const f = fake([{ json: { ...SBX, secrets: ["OPENAI_API_KEY"] } }, { json: CMD }, { status: 201, json: info }, { json: { secrets: [info] } }, { json: info }, { json: { name: "OPENAI_API_KEY", deleted: true } }]);
+    const c = f.client();
+    const sbx = await Sandbox.create({ secrets: ["OPENAI_API_KEY"] }, c);
+    expect(JSON.parse(f.calls[0].body as string).secrets).toEqual(["OPENAI_API_KEY"]);
+    expect(sbx.secrets).toEqual(["OPENAI_API_KEY"]);
+    await sbx.spawn("env", { secrets: ["DB_PASSWORD"] });
+    expect(JSON.parse(f.calls[1].body as string).secrets).toEqual(["DB_PASSWORD"]);
+    const s = await Secret.set("OPENAI_API_KEY", "sk-1", c);
+    expect(JSON.parse(f.calls[2].body as string)).toEqual({ name: "OPENAI_API_KEY", value: "sk-1" });
+    expect([s.name, s.version]).toEqual(["OPENAI_API_KEY", 1]);
+    expect((await Secret.list(c)).map((x) => x.name)).toEqual(["OPENAI_API_KEY"]);
+    await (await Secret.get("OPENAI_API_KEY", c)).delete();
+    expect([f.calls[5].method, f.calls[5].url.pathname]).toEqual(["DELETE", "/v1/secrets/OPENAI_API_KEY"]);
   });
 });

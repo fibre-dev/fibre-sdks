@@ -49,7 +49,7 @@ add("`npm install @fibre-dev/sdk` (Node 20 and later, Bun, Deno; no dependencies
   "(or `FIBRE_TOKEN`), the address from `FIBRE_API_URL` (https://api.fibre.dev when it is not set). Times are in seconds.",
   "This page is generated from the SDK's own doc comments; the [guide](/docs/guide/) shows each call in use.", "");
 
-const ORDER = ["Sandbox", "Command", "Files", "Template", "Fibre"];
+const ORDER = ["Sandbox", "Command", "Files", "Snapshot", "Fibre"];
 classes.sort((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
 for (const s of classes) {
   const decl = s.declarations[0];

@@ -41,7 +41,7 @@ export class AuthenticationError extends FibreError {}
 export class PaymentRequiredError extends FibreError {}
 /** The key may not do this (403). */
 export class PermissionDeniedError extends FibreError {}
-/** No such sandbox, command, file or template (404). */
+/** No such sandbox, command, file or snapshot (404). */
 export class NotFoundError extends FibreError {}
 /** The request conflicts with the current state (409), e.g. a need the chosen runtime cannot meet. */
 export class ConflictError extends FibreError {}

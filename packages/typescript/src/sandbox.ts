@@ -1,8 +1,8 @@
 import { defaultClient, type Fibre } from "./client.js";
 import { Command } from "./command.js";
 import { Files } from "./files.js";
-import { Template } from "./template.js";
-import type { BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, Need, Runtime, SandboxData, SavedImage, Size, TemplateData } from "./types.js";
+import { Snapshot } from "./snapshot.js";
+import type { BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, Need, Runtime, SandboxData, Size, SnapshotData } from "./types.js";
 
 export interface SandboxCreateOptions {
   /** The image to run. Left out: fibre's default image (a shell, Python, Node, git and a browser). */
@@ -17,6 +17,12 @@ export interface SandboxCreateOptions {
   init?: "systemd";
   /** Environment variables for everything run in it. */
   env?: Record<string, string>;
+  /**
+   * Stored secrets (set with `Secret.set`) that every command in it gets as environment variables, by name. Only
+   * the names are kept with the sandbox; the values are read at each start. Prefer `secrets` on the one command that
+   * needs a secret.
+   */
+  secrets?: string[];
   /** Your own labels, to find it again with `Sandbox.list({ labels })`. */
   labels?: Record<string, string>;
   /** Seconds without activity before it sleeps (300); `0` never sleeps. */
@@ -25,14 +31,14 @@ export interface SandboxCreateOptions {
   lifetime?: number;
   /** The port its `url` serves. */
   exposedPort?: number;
-  /** Start from a template: a sandbox saved with its memory, already running. */
-  template?: string;
+  /** Start from a snapshot: a sandbox saved with its memory, already running where it was. */
+  snapshot?: string;
   /** Which sites it may reach: `{ block: true }`, or `{ allow: ["example.com", …] }`. */
   network?: { block?: boolean; allow?: string[] };
   /** The command its image runs, instead of the image's own. */
   entrypoint?: string[];
   /**
-   * When the answer comes: `process`, once it runs (the default with fibre's image, a template, `init` or a desktop);
+   * When the answer comes: `process`, once it runs (the default with fibre's image, a snapshot, `init` or a desktop);
    * `port`, once something listens on `exposedPort` (the default with an image of your own). Pass `process` for an
    * image that serves nothing.
    */
@@ -51,6 +57,8 @@ export interface SandboxListOptions {
 export interface SpawnOptions {
   cwd?: string;
   env?: Record<string, string>;
+  /** Stored secrets this command alone gets as environment variables, by name. */
+  secrets?: string[];
   /** Keep it running on its own, across the sandbox's sleep: for dev servers, databases, daemons. */
   keep?: boolean;
   /** Open its standard input, to `write()` to it. */
@@ -62,6 +70,8 @@ export interface SpawnOptions {
 export interface RunOptions {
   cwd?: string;
   env?: Record<string, string>;
+  /** Stored secrets this command alone gets as environment variables, by name. */
+  secrets?: string[];
   /** Seconds; a command still running then is stopped and a `TimeoutError` thrown. No limit by default. */
   timeout?: number;
   signal?: AbortSignal;
@@ -98,11 +108,12 @@ export class Sandbox {
       needs: o.needs,
       init: o.init,
       env_vars: o.env,
+      secrets: o.secrets,
       labels: o.labels,
       idle_timeout_sec: o.idleTimeout,
       lifetime_sec: o.lifetime,
       exposed_port: o.exposedPort,
-      template: o.template,
+      snapshot: o.snapshot,
       network: o.network,
       entrypoint: o.entrypoint,
       ready: o.ready,
@@ -156,6 +167,10 @@ export class Sandbox {
   get labels(): Record<string, string> {
     return this.#data.labels;
   }
+  /** The stored secrets it gets as environment variables, by name (never their values). */
+  get secrets(): string[] {
+    return this.#data.secrets ?? [];
+  }
   /** When it will be deleted, unless its lifetime is extended. */
   get expiresAt(): Date {
     return new Date(this.#data.expires_at);
@@ -193,7 +208,7 @@ export class Sandbox {
    * not an error.
    */
   async run(cmd: CommandLine, o: RunOptions = {}): Promise<CommandResult> {
-    const command = await this.spawn(cmd, { cwd: o.cwd, env: o.env });
+    const command = await this.spawn(cmd, { cwd: o.cwd, env: o.env, secrets: o.secrets });
     return command.wait({ timeout: o.timeout, signal: o.signal });
   }
 
@@ -204,7 +219,7 @@ export class Sandbox {
    * program still running at a sleep is kept only if it was started with `keep`.)
    */
   async spawn(cmd: CommandLine, o: SpawnOptions = {}): Promise<Command> {
-    const body = { command: argv(cmd), cwd: o.cwd, env: o.env, keep: o.keep, stdin: o.stdin, timeout_sec: o.timeoutSec };
+    const body = { command: argv(cmd), cwd: o.cwd, env: o.env, secrets: o.secrets, keep: o.keep, stdin: o.stdin, timeout_sec: o.timeoutSec };
     const data = await this.#client.json<CommandData>("POST", `/v1/sandboxes/${this.id}/commands`, { body });
     return new Command(this.#client, this.id, data);
   }
@@ -216,22 +231,14 @@ export class Sandbox {
   }
 
   /**
-   * Save it as a template, with its memory: sandboxes created from it start already running, as this one is now.
-   * This sandbox keeps running. On the `vm` runtime, wait until its commands have ended first.
+   * Take a snapshot: its whole state, files, memory and running programs. Sandboxes created from it start already
+   * running, exactly as this one is now. This sandbox keeps running. On the `vm` runtime, wait until its commands
+   * have ended first.
    */
-  async snapshot(o: { name: string }): Promise<Template> {
-    // the snapshot is taken while it runs; the answer comes once the template is ready
-    const data = await this.#client.json<TemplateData>("POST", "/v1/templates", { body: { name: o.name, from: this.id }, timeout: 600 });
-    return new Template(this.#client, data);
-  }
-
-  /**
-   * Save its files as an image of your account (`standard` runtime): new sandboxes and services can run it with
-   * `image`. Only what the sandbox changed is stored. Memory is not part of it; a template keeps memory.
-   */
-  async saveImage(): Promise<SavedImage> {
-    const r = await this.#client.json<{ image: string; size_bytes: number; changes_bytes: number }>("POST", `/v1/sandboxes/${this.id}/snapshot`, { timeout: 600 });
-    return { image: r.image, sizeBytes: r.size_bytes, changesBytes: r.changes_bytes };
+  async snapshot(o: { name: string }): Promise<Snapshot> {
+    // taken while it runs; the answer comes once the snapshot is stored
+    const data = await this.#client.json<SnapshotData>("POST", "/v1/snapshots", { body: { name: o.name, from: this.id }, timeout: 600 });
+    return new Snapshot(this.#client, data);
   }
 
   /**

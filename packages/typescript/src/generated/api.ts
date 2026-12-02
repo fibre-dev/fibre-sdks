@@ -58,23 +58,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/sandboxes/{id}/snapshot": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Snapshot the filesystem as an image of the organization (standard runtime) */
-        post: operations["postV1SandboxesIdSnapshot"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/sandboxes/{name}/commands": {
         parameters: {
             query?: never;
@@ -300,556 +283,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/services": {
+    "/v1/snapshots": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List services */
-        get: operations["getV1Services"];
+        /** List snapshots */
+        get: operations["getV1Snapshots"];
         put?: never;
-        /** Create a service */
-        post: operations["postV1Services"];
+        /** Take a snapshot of a running sandbox: its files, memory and running programs (it keeps running) */
+        post: operations["postV1Snapshots"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/services/{name}": {
+    "/v1/snapshots/{name}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get a service */
-        get: operations["getV1ServicesName"];
-        /** Change a service (a running one restarts for resource changes) */
-        put: operations["putV1ServicesName"];
-        post?: never;
-        /** Delete a service */
-        delete: operations["deleteV1ServicesName"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start a service */
-        post: operations["postV1ServicesNameStart"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Stop a service */
-        post: operations["postV1ServicesNameStop"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/build": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Push an image (the body is a docker-save tar) */
-        post: operations["postV1ServicesNameBuild"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/deploy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Deploy uploaded code over a base image without a build; a running service restarts on it (200 when the same tree was deployed before) */
-        post: operations["postV1ServicesNameDeploy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Running or suspended, and where */
-        get: operations["getV1ServicesNameStatus"];
+        /** Get a snapshot */
+        get: operations["getV1SnapshotsName"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The service's logs (text; follow=true streams) */
-        get: operations["getV1ServicesNameLogs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/exec": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Run a command and wait for it */
-        post: operations["postV1ServicesNameExec"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** CPU and memory use */
-        get: operations["getV1ServicesNameStats"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/env": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Environment variables (values masked) */
-        get: operations["getV1ServicesNameEnv"];
-        /** Set environment variables (merged) */
-        put: operations["putV1ServicesNameEnv"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/env/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove an environment variable */
-        delete: operations["deleteV1ServicesNameEnvKey"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/restart": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Restart a service */
-        post: operations["postV1ServicesNameRestart"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/domains": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Custom domains */
-        get: operations["getV1ServicesNameDomains"];
-        put?: never;
-        /** Add a custom domain */
-        post: operations["postV1ServicesNameDomains"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/domains/{domain}/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Check a custom domain's DNS */
-        post: operations["postV1ServicesNameDomainsDomainVerify"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/domains/{domain}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove a custom domain */
-        delete: operations["deleteV1ServicesNameDomainsDomain"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/checkpoint": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Checkpoint the running sandbox */
-        post: operations["postV1ServicesNameCheckpoint"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Restore from a checkpoint */
-        post: operations["postV1ServicesNameRestore"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/gpu": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Attach GPUs (restarts a running service) */
-        post: operations["postV1ServicesNameGpu"];
-        /** Detach GPUs */
-        delete: operations["deleteV1ServicesNameGpu"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/commands": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Commands of the current awake period */
-        get: operations["getV1ServicesNameCommands"];
-        put?: never;
-        /** Start a long-running command */
-        post: operations["postV1ServicesNameCommands"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/commands/{cid}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A command's status */
-        get: operations["getV1ServicesNameCommandsCid"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/commands/{cid}/logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A command's output (NDJSON, follow=1 streams) */
-        get: operations["getV1ServicesNameCommandsCidLogs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/commands/{cid}/stdin": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Write to a command's stdin */
-        post: operations["postV1ServicesNameCommandsCidStdin"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/commands/{cid}/stdin/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Close a command's stdin */
-        post: operations["postV1ServicesNameCommandsCidStdinClose"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/commands/{cid}/kill": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Signal a command (TERM, then KILL after grace_s, 5 by default) */
-        post: operations["postV1ServicesNameCommandsCidKill"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/files": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** One directory level */
-        get: operations["getV1ServicesNameFiles"];
-        put?: never;
-        post?: never;
-        /** Delete a file or directory */
-        delete: operations["deleteV1ServicesNameFiles"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/files/stat": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** One entry */
-        get: operations["getV1ServicesNameFilesStat"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/files/content": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Download a file */
-        get: operations["getV1ServicesNameFilesContent"];
-        /** Upload a file (the body is its bytes) */
-        put: operations["putV1ServicesNameFilesContent"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/files/download": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Download a file (= content) */
-        get: operations["getV1ServicesNameFilesDownload"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/services/{name}/files/upload": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Upload a file (path in X-Dest-Path or ?path=) */
-        post: operations["postV1ServicesNameFilesUpload"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List templates */
-        get: operations["getV1Templates"];
-        put?: never;
-        /** Take a template from a running sandbox or service */
-        post: operations["postV1Templates"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/templates/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get a template */
-        get: operations["getV1TemplatesName"];
-        put?: never;
-        post?: never;
-        /** Delete a template */
-        delete: operations["deleteV1TemplatesName"];
+        /** Delete a snapshot (refused while sandboxes still restore from it) */
+        delete: operations["deleteV1SnapshotsName"];
         options?: never;
         head?: never;
         patch?: never;
@@ -885,6 +349,42 @@ export interface paths {
         post?: never;
         /** Revoke an API key */
         delete: operations["deleteV1AuthApiKeysId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/secrets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List secrets: names, versions and times, never values */
+        get: operations["getV1Secrets"];
+        put?: never;
+        /** Set a secret: create it, or replace its value (a new version). The value is never answered again */
+        post: operations["postV1Secrets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/secrets/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One secret's name, version and times (never its value) */
+        get: operations["getV1SecretsName"];
+        put?: never;
+        post?: never;
+        /** Delete a secret (sandboxes that named it start without it from then on) */
+        delete: operations["deleteV1SecretsName"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1192,7 +692,7 @@ export interface components {
              * @description Stable: programs branch on it
              * @enum {string}
              */
-            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "sandbox_not_found" | "service_not_found" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "template_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "template_not_found" | "template_exists" | "template_source_not_found" | "template_source_unsupported" | "template_in_use" | "snapshot_failed" | "snapshot_needs_standard" | "snapshot_timeout" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
+            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "sandbox_not_found" | "service_not_found" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
             /** @description As in the X-Request-Id header */
             request_id: string;
             /** Format: uri */
@@ -1225,6 +725,8 @@ export interface components {
             labels: {
                 [key: string]: string;
             };
+            /** @description The stored secrets it gets as environment variables, by name (never their values) */
+            secrets: string[];
             hostname: string;
             /** Format: uri */
             url: string;
@@ -1290,14 +792,17 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        Template: {
+        Snapshot: {
             name: string;
             from: string | null;
             image: string | null;
             cpu_cores: number;
             memory_mb: number;
             exposed_port: number | null;
+            /** @description Stored size: files, memory and running programs */
             size_bytes: number | null;
+            /** @description What its size costs a month at the storage price; the account's included storage is not split per snapshot */
+            monthly_cost_usd: number | null;
             /** Format: date-time */
             created_at: string;
         } & {
@@ -1491,6 +996,8 @@ export interface operations {
                             labels: {
                                 [key: string]: string;
                             };
+                            /** @description The stored secrets it gets as environment variables, by name (never their values) */
+                            secrets: string[];
                             hostname: string;
                             /** Format: uri */
                             url: string;
@@ -1536,7 +1043,7 @@ export interface operations {
                     exposed_port?: number;
                     lifetime_sec?: number;
                     idle_timeout_sec?: number;
-                    template?: string;
+                    snapshot?: string;
                     /** @enum {string} */
                     ready?: "port" | "process";
                     network?: {
@@ -1551,6 +1058,7 @@ export interface operations {
                     labels?: {
                         [key: string]: string;
                     };
+                    secrets?: string[];
                 };
             };
         };
@@ -1586,13 +1094,15 @@ export interface operations {
                         labels: {
                             [key: string]: string;
                         };
+                        /** @description The stored secrets it gets as environment variables, by name (never their values) */
+                        secrets: string[];
                         hostname: string;
                         /** Format: uri */
                         url: string;
-                        /** @description requested | template | database | init:<init> | needs:<need> | default */
+                        /** @description requested | snapshot | database | init:<init> | needs:<need> | default */
                         runtime_reason: string;
                         host_port?: number;
-                        template?: string;
+                        snapshot?: string;
                         /** @description With needs: ["browser"] */
                         browser?: {
                             /** @description For a DevTools client (Playwright connectOverCDP, Puppeteer connect); a credential until expires_at */
@@ -1665,6 +1175,8 @@ export interface operations {
                         labels: {
                             [key: string]: string;
                         };
+                        /** @description The stored secrets it gets as environment variables, by name (never their values) */
+                        secrets: string[];
                         hostname: string;
                         /** Format: uri */
                         url: string;
@@ -1773,6 +1285,8 @@ export interface operations {
                         labels: {
                             [key: string]: string;
                         };
+                        /** @description The stored secrets it gets as environment variables, by name (never their values) */
+                        secrets: string[];
                         hostname: string;
                         /** Format: uri */
                         url: string;
@@ -1819,44 +1333,6 @@ export interface operations {
                         exit_code: number;
                         stdout: string;
                         stderr: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1SandboxesIdSnapshot: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        image: string;
-                        sandbox: string;
-                        size_bytes: number;
-                        changes_bytes: number;
                     } & {
                         [key: string]: unknown;
                     };
@@ -1943,6 +1419,8 @@ export interface operations {
                     stdin?: boolean;
                     timeout_sec?: number;
                     keep?: boolean;
+                    /** @description Stored secrets this command alone gets as environment variables, by name */
+                    secrets?: string[];
                 };
             };
         };
@@ -2609,1755 +2087,7 @@ export interface operations {
             };
         };
     };
-    getV1Services: {
-        parameters: {
-            query?: {
-                /** @description slug */
-                project?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        services: ({
-                            /** Format: uuid */
-                            id: string;
-                            name: string;
-                            url_slug: string;
-                            environment: string | null;
-                            image_hash: string | null;
-                            resource_type: string;
-                            /** @enum {string} */
-                            runtime: "standard" | "vm";
-                            gpu_model: string | null;
-                            gpu_count: number;
-                            cpu_cores: number;
-                            memory_mb: number;
-                            disk_gb: number;
-                            exposed_port: number | null;
-                            idle_timeout_sec: number | null;
-                            max_timeout_sec: number | null;
-                            status: string | null;
-                            /** Format: date-time */
-                            created_at: string;
-                        } & {
-                            [key: string]: unknown;
-                        })[];
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1Services: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    name: string;
-                    project?: string;
-                    /** @enum {string} */
-                    runtime?: "standard" | "vm";
-                    needs?: ("docker" | "fuse" | "cgroups" | "loop" | "iptables")[];
-                    /** @enum {string} */
-                    init?: "systemd";
-                    gpu_model?: string;
-                    gpu_count?: number;
-                    /** @enum {string} */
-                    size?: "small" | "default" | "large" | "xlarge";
-                    cpu_cores?: number;
-                    memory_mb?: number;
-                    exposed_port?: number;
-                    entrypoint?: string[];
-                    env_vars?: {
-                        [key: string]: string;
-                    };
-                    idle_timeout_sec?: number;
-                    max_timeout_sec?: number;
-                    image?: string;
-                    environment?: string;
-                    /** Format: uri */
-                    log_drain_url?: string;
-                    network?: {
-                        allow?: string[];
-                        block?: boolean;
-                    };
-                    health_check?: {
-                        path: string;
-                        interval_sec?: number;
-                    };
-                };
-            };
-        };
-        responses: {
-            /** @description Success */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        service: {
-                            /** Format: uuid */
-                            id: string;
-                            name: string;
-                            url_slug: string;
-                            environment: string | null;
-                            image_hash: string | null;
-                            resource_type: string;
-                            /** @enum {string} */
-                            runtime: "standard" | "vm";
-                            gpu_model: string | null;
-                            gpu_count: number;
-                            cpu_cores: number;
-                            memory_mb: number;
-                            disk_gb: number;
-                            exposed_port: number | null;
-                            idle_timeout_sec: number | null;
-                            max_timeout_sec: number | null;
-                            status: string | null;
-                            /** Format: date-time */
-                            created_at: string;
-                            runtime_reason: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        hostname: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesName: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        service: {
-                            /** Format: uuid */
-                            id: string;
-                            name: string;
-                            url_slug: string;
-                            environment: string | null;
-                            image_hash: string | null;
-                            resource_type: string;
-                            /** @enum {string} */
-                            runtime: "standard" | "vm";
-                            gpu_model: string | null;
-                            gpu_count: number;
-                            cpu_cores: number;
-                            memory_mb: number;
-                            disk_gb: number;
-                            exposed_port: number | null;
-                            idle_timeout_sec: number | null;
-                            max_timeout_sec: number | null;
-                            status: string | null;
-                            /** Format: date-time */
-                            created_at: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    putV1ServicesName: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @enum {string} */
-                    runtime?: "standard" | "vm";
-                    gpu_model?: string | null;
-                    gpu_count?: number;
-                    cpu_cores?: number;
-                    memory_mb?: number;
-                    exposed_port?: number;
-                    entrypoint?: string[];
-                    env_vars?: {
-                        [key: string]: string;
-                    };
-                    idle_timeout_sec?: number;
-                    max_timeout_sec?: number;
-                    image?: string;
-                    log_drain_url?: string | null;
-                    network?: {
-                        allow?: string[];
-                        block?: boolean;
-                    } | null;
-                };
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        service: {
-                            /** Format: uuid */
-                            id: string;
-                            name: string;
-                            url_slug: string;
-                            environment: string | null;
-                            image_hash: string | null;
-                            resource_type: string;
-                            /** @enum {string} */
-                            runtime: "standard" | "vm";
-                            gpu_model: string | null;
-                            gpu_count: number;
-                            cpu_cores: number;
-                            memory_mb: number;
-                            disk_gb: number;
-                            exposed_port: number | null;
-                            idle_timeout_sec: number | null;
-                            max_timeout_sec: number | null;
-                            status: string | null;
-                            /** Format: date-time */
-                            created_at: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    deleteV1ServicesName: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        deleted: true;
-                        name: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameStart: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        sandbox: {
-                            id: string;
-                            host_id: string | null;
-                            host_port: number | null;
-                            /** @constant */
-                            status: "running";
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        hostname: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameStop: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        stopped: true;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameBuild: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/octet-stream": string;
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        image_ref: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameDeploy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    files: ({
-                        path: string;
-                        sha256: string;
-                        mode?: number;
-                    } | {
-                        path: string;
-                        link: string;
-                    })[];
-                    /** @default /app */
-                    dir?: string;
-                    base?: string;
-                    owner?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Success */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        image: string;
-                        base: string;
-                        cached: boolean;
-                        files: number;
-                        restarted: boolean;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesNameStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        status: string;
-                        hostname: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesNameLogs: {
-        parameters: {
-            query?: {
-                /** @description lines */
-                tail?: string;
-                /** @description true */
-                follow?: string;
-            };
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/octet-stream": string;
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameExec: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    command: string[];
-                };
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        exit_code: number;
-                        stdout: string;
-                        stderr: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesNameStats: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesNameEnv: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        env: ({
-                            key: string;
-                            value: string;
-                        } & {
-                            [key: string]: unknown;
-                        })[];
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    putV1ServicesNameEnv: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    vars: {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        env_vars: {
-                            [key: string]: string;
-                        };
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    deleteV1ServicesNameEnvKey: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        deleted: true;
-                        key: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameRestart: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        sandbox: {
-                            id: string;
-                            host_id: string | null;
-                            host_port: number | null;
-                            /** @constant */
-                            status: "running";
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        hostname: string;
-                        /** @constant */
-                        restarted: true;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesNameDomains: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        domains: {
-                            [key: string]: unknown;
-                        }[];
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameDomains: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    domain: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Success */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        domain: string;
-                        /** @constant */
-                        status: "pending";
-                        cname_target: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameDomainsDomainVerify: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-                domain: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        domain: string;
-                        /** @enum {string} */
-                        status: "verified" | "pending";
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    deleteV1ServicesNameDomainsDomain: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-                domain: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        deleted: true;
-                        domain: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameCheckpoint: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameRestore: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    checkpoint_id?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameGpu: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    gpu_model: string;
-                    gpu_count?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        gpu_model: string;
-                        gpu_count: number;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    deleteV1ServicesNameGpu: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        detached: true;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesNameCommands: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        commands: ({
-                            command_id: string;
-                            command: string[];
-                            /** @enum {string} */
-                            status: "running" | "exited" | "killed" | "lost" | "detached";
-                            exit_code: number | null;
-                            started_at: string;
-                            ended_at: string | null;
-                            stdout_bytes: number;
-                            stderr_bytes: number;
-                            keep?: boolean;
-                            pid?: number | null;
-                            log?: string | null;
-                        } & {
-                            [key: string]: unknown;
-                        })[];
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameCommands: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    command: string[];
-                    cwd?: string;
-                    env?: {
-                        [key: string]: string;
-                    };
-                    stdin?: boolean;
-                    timeout_sec?: number;
-                    keep?: boolean;
-                };
-            };
-        };
-        responses: {
-            /** @description Success */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        command_id: string;
-                        command: string[];
-                        /** @enum {string} */
-                        status: "running" | "exited" | "killed" | "lost" | "detached";
-                        exit_code: number | null;
-                        started_at: string;
-                        ended_at: string | null;
-                        stdout_bytes: number;
-                        stderr_bytes: number;
-                        keep?: boolean;
-                        pid?: number | null;
-                        log?: string | null;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesNameCommandsCid: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-                cid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        command_id: string;
-                        command: string[];
-                        /** @enum {string} */
-                        status: "running" | "exited" | "killed" | "lost" | "detached";
-                        exit_code: number | null;
-                        started_at: string;
-                        ended_at: string | null;
-                        stdout_bytes: number;
-                        stderr_bytes: number;
-                        keep?: boolean;
-                        pid?: number | null;
-                        log?: string | null;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesNameCommandsCidLogs: {
-        parameters: {
-            query?: {
-                /** @description bytes */
-                stdout_offset?: string;
-                /** @description bytes */
-                stderr_offset?: string;
-                /** @description 1 to stream */
-                follow?: string;
-            };
-            header?: never;
-            path: {
-                name: string;
-                cid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/x-ndjson": string;
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameCommandsCidStdin: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-                cid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/octet-stream": string;
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameCommandsCidStdinClose: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-                cid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameCommandsCidKill: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-                cid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    signal?: string;
-                    grace_s?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        command_id: string;
-                        command: string[];
-                        /** @enum {string} */
-                        status: "running" | "exited" | "killed" | "lost" | "detached";
-                        exit_code: number | null;
-                        started_at: string;
-                        ended_at: string | null;
-                        stdout_bytes: number;
-                        stderr_bytes: number;
-                        keep?: boolean;
-                        pid?: number | null;
-                        log?: string | null;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesNameFiles: {
-        parameters: {
-            query?: {
-                /** @description directory */
-                path?: string;
-                /** @description entries */
-                limit?: string;
-            };
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        path: string;
-                        entries: ({
-                            name: string;
-                            /** @enum {string} */
-                            type: "file" | "dir" | "symlink" | "other";
-                            size: number;
-                            mode: string;
-                            mtime: number;
-                        } & {
-                            [key: string]: unknown;
-                        })[];
-                        truncated: boolean;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    deleteV1ServicesNameFiles: {
-        parameters: {
-            query?: {
-                /** @description file or directory */
-                path?: string;
-                /** @description true */
-                recursive?: string;
-            };
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        path: string;
-                        /** @constant */
-                        deleted: true;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesNameFilesStat: {
-        parameters: {
-            query?: {
-                /** @description file or directory */
-                path?: string;
-                /** @description sha256 */
-                checksum?: string;
-            };
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        name: string;
-                        /** @enum {string} */
-                        type: "file" | "dir" | "symlink" | "other";
-                        size: number;
-                        mode: string;
-                        mtime: number;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesNameFilesContent: {
-        parameters: {
-            query?: {
-                /** @description file */
-                path?: string;
-            };
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/octet-stream": string;
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    putV1ServicesNameFilesContent: {
-        parameters: {
-            query?: {
-                /** @description file */
-                path?: string;
-                /** @description 0644 */
-                mode?: string;
-            };
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/octet-stream": string;
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        path: string;
-                        size: number;
-                        sha256: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1ServicesNameFilesDownload: {
-        parameters: {
-            query?: {
-                /** @description file */
-                path?: string;
-            };
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/octet-stream": string;
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    postV1ServicesNameFilesUpload: {
-        parameters: {
-            query?: {
-                /** @description file */
-                path?: string;
-            };
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/octet-stream": string;
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        path: string;
-                        size: number;
-                        sha256: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getV1Templates: {
+    getV1Snapshots: {
         parameters: {
             query?: never;
             header?: never;
@@ -4373,14 +2103,17 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        templates: ({
+                        snapshots: ({
                             name: string;
                             from: string | null;
                             image: string | null;
                             cpu_cores: number;
                             memory_mb: number;
                             exposed_port: number | null;
+                            /** @description Stored size: files, memory and running programs */
                             size_bytes: number | null;
+                            /** @description What its size costs a month at the storage price; the account's included storage is not split per snapshot */
+                            monthly_cost_usd: number | null;
                             /** Format: date-time */
                             created_at: string;
                         } & {
@@ -4402,7 +2135,7 @@ export interface operations {
             };
         };
     };
-    postV1Templates: {
+    postV1Snapshots: {
         parameters: {
             query?: never;
             header?: never;
@@ -4431,7 +2164,10 @@ export interface operations {
                         cpu_cores: number;
                         memory_mb: number;
                         exposed_port: number | null;
+                        /** @description Stored size: files, memory and running programs */
                         size_bytes: number | null;
+                        /** @description What its size costs a month at the storage price; the account's included storage is not split per snapshot */
+                        monthly_cost_usd: number | null;
                         /** Format: date-time */
                         created_at: string;
                     } & {
@@ -4450,7 +2186,7 @@ export interface operations {
             };
         };
     };
-    getV1TemplatesName: {
+    getV1SnapshotsName: {
         parameters: {
             query?: never;
             header?: never;
@@ -4474,7 +2210,10 @@ export interface operations {
                         cpu_cores: number;
                         memory_mb: number;
                         exposed_port: number | null;
+                        /** @description Stored size: files, memory and running programs */
                         size_bytes: number | null;
+                        /** @description What its size costs a month at the storage price; the account's included storage is not split per snapshot */
+                        monthly_cost_usd: number | null;
                         /** Format: date-time */
                         created_at: string;
                     } & {
@@ -4493,7 +2232,7 @@ export interface operations {
             };
         };
     };
-    deleteV1TemplatesName: {
+    deleteV1SnapshotsName: {
         parameters: {
             query?: never;
             header?: never;
@@ -4643,6 +2382,164 @@ export interface operations {
                 content: {
                     "application/json": {
                         id: string;
+                        /** @constant */
+                        deleted: true;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getV1Secrets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        secrets: ({
+                            name: string;
+                            version: number;
+                            created_at: string;
+                            updated_at: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postV1Secrets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    value: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        version: number;
+                        created_at: string;
+                        updated_at: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getV1SecretsName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        version: number;
+                        created_at: string;
+                        updated_at: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://fibre.dev/docs/reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteV1SecretsName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
                         /** @constant */
                         deleted: true;
                     } & {

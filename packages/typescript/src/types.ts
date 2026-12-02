@@ -16,7 +16,7 @@ export type CommandLogLine =
   | { stream: "stdout" | "stderr"; data: string; offset: number }
   | { event: "end"; exit_code: number | null; status: CommandData["status"] };
 export type FileEntry = Schemas["FileEntry"];
-export type TemplateData = Schemas["Template"];
+export type SnapshotData = Schemas["Snapshot"];
 
 /** Links to a sandbox's browser. `cdpUrl` is a credential: anyone who has it can control the browser until `expiresAt`. */
 export interface BrowserLinks {
@@ -34,13 +34,6 @@ export interface DesktopLink {
   expiresIn: number;
 }
 
-/** An image saved from a sandbox's files: use it as `image` for new sandboxes. */
-export interface SavedImage {
-  image: string;
-  sizeBytes: number;
-  /** How much of it the sandbox changed. */
-  changesBytes: number;
-}
 export type ErrorAnswer = Schemas["Error"];
 
 /** Where a sandbox runs: `standard` for most work, `vm` for a full virtual machine with its own kernel. */

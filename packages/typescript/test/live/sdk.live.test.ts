@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { AuthenticationError, Fibre, FibreError, NotFoundError, Sandbox, TimeoutError } from "../../src/index.js";
+import { AuthenticationError, Fibre, FibreError, NotFoundError, Sandbox, Secret, TimeoutError } from "../../src/index.js";
 
 // against a real fibre API: FIBRE_API_KEY (and FIBRE_API_URL for another address). Every sandbox made here carries
 // a label with this run's id and is deleted at the end.
@@ -118,6 +118,27 @@ describe.skipIf(!live)("the SDK against a real API", { timeout: 300_000 }, () =>
     expect(refused.code).toBe("needs_vm");
     const bad = await Sandbox.get(sbx.id, new Fibre({ apiKey: "not-a-key" })).catch((x) => x);
     expect(bad).toBeInstanceOf(AuthenticationError);
+  });
+
+  it("gives a stored secret only where it is named", async () => {
+    const name = `SDK_TEST_${Date.now()}`;
+    const value = `v-${Math.random().toString(36).slice(2)}`;
+    const secret = await Secret.set(name, value);
+    try {
+      expect(JSON.stringify(secret.data)).not.toContain(value);
+      expect((await Secret.list()).some((s) => s.name === name)).toBe(true);
+      expect((await sbx.run(`printenv ${name} || echo absent`)).stdout).toBe("absent\n");
+      expect((await sbx.run(`printenv ${name}`, { secrets: [name] })).stdout).toBe(`${value}\n`);
+      const named = await Sandbox.create({ secrets: [name], labels, lifetime: 600 });
+      expect(named.secrets).toEqual([name]);
+      expect((await named.run(`printenv ${name}`)).stdout).toBe(`${value}\n`);
+      await named.delete();
+      const e = await Sandbox.create({ secrets: [`${name}_NONE`], labels }).catch((x) => x);
+      expect(e).toBeInstanceOf(NotFoundError);
+      expect(e.code).toBe("secret_not_found");
+    } finally {
+      await secret.delete();
+    }
   });
 
   it("deletes it", async () => {
