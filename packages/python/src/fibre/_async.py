@@ -1,0 +1,501 @@
+"""The async API: ``AsyncSandbox``, ``AsyncCommand`` and ``AsyncFiles``, with the same methods as the sync ones."""
+
+from __future__ import annotations
+
+import builtins
+import time
+import uuid
+from datetime import datetime
+from typing import Any, cast, AsyncIterator
+
+from . import _core
+from ._client import AsyncFibre, default_async_client
+from ._types import BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, FileEntry, Need, OutputChunk, Runtime, SandboxData, Size, SnapshotData
+from .errors import FibreTimeoutError
+
+
+def _time(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+class AsyncSandbox:
+    """
+    A sandbox: an isolated Linux machine for code you do not want on your own. Create one, run commands in it, move
+    files in and out, and delete it when you are done. When nobody uses it, it sleeps with its memory and comes back
+    on the next call: every method works the same whether it is awake or asleep.
+
+    The same as ``Sandbox``, for ``asyncio``. Used as an async context manager
+    (``async with await AsyncSandbox.create() as sbx:``), it is deleted at the end of the block.
+    """
+
+    def __init__(self, client: AsyncFibre, data: SandboxData):
+        self._client = client
+        self._data = data
+        self.id: str = data["id"]
+        self.files = AsyncFiles(client, self.id)
+        """Its files: write, read, list, stat, remove."""
+
+    @classmethod
+    async def create(
+        cls,
+        *,
+        image: str | None = None,
+        size: Size | None = None,
+        runtime: Runtime | None = None,
+        needs: list[Need] | None = None,
+        init: str | None = None,
+        env: dict[str, str] | None = None,
+        secrets: builtins.list[str] | None = None,
+        labels: dict[str, str] | None = None,
+        idle_timeout: int | None = None,
+        lifetime: int | None = None,
+        exposed_port: int | None = None,
+        snapshot: str | None = None,
+        network: dict[str, Any] | None = None,
+        entrypoint: list[str] | None = None,
+        ready: str | None = None,
+        timeout: float = 300,
+        client: AsyncFibre | None = None,
+    ) -> AsyncSandbox:
+        """
+        Create and start a sandbox; the answer comes once it is running.
+
+        :param image: the image to run; Fibre's default image (a shell, Python, Node, git and a browser) unless given.
+        :param size: ``small``, ``default``, ``large`` or ``xlarge``.
+        :param runtime: ``standard`` for most work, ``vm`` for a full virtual machine with its own kernel; Fibre picks
+            unless given.
+        :param needs: what it needs: ``docker``, ``fuse``, ``cgroups``, ``loop``, ``iptables`` (these call for
+            ``vm``), ``browser``, ``desktop``.
+        :param init: ``systemd`` as the first process (``vm`` only).
+        :param env: environment variables for everything run in it.
+        :param secrets: stored secrets (``Secret.set``) every command in it gets as environment variables, by name.
+            Only the names are kept with the sandbox; the values are read at each start. Prefer ``secrets`` on the one
+            command that needs a secret.
+        :param labels: your own labels, to find it again with ``Sandbox.list(labels=…)``.
+        :param idle_timeout: seconds without activity before it sleeps (300); 0 never sleeps.
+        :param lifetime: seconds before it is deleted (3600), 60 to 86400; extend it later with ``update()``.
+        :param exposed_port: the port its ``url`` serves.
+        :param snapshot: start from a snapshot: a sandbox saved with its memory, already running where it was.
+        :param network: which sites it may reach: ``{"block": True}``, or ``{"allow": ["example.com", …]}``.
+        :param entrypoint: the command its image runs, instead of the image's own.
+        :param ready: ``process``: answer once it runs (the default with Fibre's image); ``port``: once something
+            listens on ``exposed_port`` (the default with an image of your own). Pass ``process`` for an image that
+            serves nothing.
+        :param timeout: seconds to wait for the answer (300): a first start of an image can take a while.
+        """
+        c = client or default_async_client()
+        body = _core.create_body(image=image, size=size, runtime=runtime, needs=needs, init=init, env=env, secrets=secrets, labels=labels, idle_timeout=idle_timeout,
+                                 lifetime=lifetime, exposed_port=exposed_port, snapshot=snapshot, network=network, entrypoint=entrypoint, ready=ready)
+        # the same key on a retry returns the first sandbox instead of making a second one. A 503 is not retried: it can
+        # be a start that failed for good (a port that never opened), not a busy platform
+        data = await c.json("POST", "/v1/sandboxes", json=body, headers={"idempotency-key": str(uuid.uuid4())}, retry="transient", timeout=timeout)
+        return cls(c, data)
+
+    @classmethod
+    async def get(cls, id: str, *, client: AsyncFibre | None = None) -> AsyncSandbox:
+        """A sandbox you created earlier, by its ID, asleep or awake."""
+        c = client or default_async_client()
+        return cls(c, await c.json("GET", _core.path("v1", "sandboxes", id)))
+
+    @classmethod
+    async def list(cls, *, labels: dict[str, str] | None = None, page_size: int | None = None, client: AsyncFibre | None = None) -> AsyncIterator[AsyncSandbox]:
+        """Every sandbox of the account, newest first, optionally by labels; the pages are fetched as you go."""
+        c = client or default_async_client()
+        cursor: str | None = None
+        while True:
+            page = await c.json("GET", "/v1/sandboxes", params=_core.list_params(labels, page_size, cursor))
+            for s in page["sandboxes"]:
+                yield cls(c, s)
+            cursor = page.get("next_cursor")
+            if not cursor:
+                return
+
+    async def __aenter__(self) -> AsyncSandbox:
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        await self.delete()
+
+    def __repr__(self) -> str:
+        return f"<AsyncSandbox {self.id} {self.status}>"
+
+    @property
+    def status(self) -> str:
+        """``running`` while awake, ``standby`` while it sleeps."""
+        return self._data["status"]
+
+    @property
+    def runtime(self) -> Runtime:
+        return self._data["runtime"]
+
+    @property
+    def runtime_reason(self) -> str | None:
+        """Why it runs on its runtime (``default``, ``requested``, ``needs:docker``, …), as the create answered."""
+        return self._data.get("runtime_reason")
+
+    @property
+    def url(self) -> str:
+        """Its public https address: anyone who has it can open what the sandbox serves on its exposed port."""
+        return self._data["url"]
+
+    @property
+    def hostname(self) -> str:
+        return self._data["hostname"]
+
+    @property
+    def labels(self) -> dict[str, str]:
+        return self._data["labels"]
+
+    @property
+    def secrets(self) -> builtins.list[str]:
+        """The stored secrets it gets as environment variables, by name (never their values)."""
+        return self._data.get("secrets", [])
+
+    @property
+    def expires_at(self) -> datetime:
+        """When it will be deleted, unless its lifetime is extended."""
+        return _time(self._data["expires_at"])
+
+    @property
+    def idle_timeout(self) -> int:
+        """Seconds without activity before it sleeps."""
+        return self._data["idle_timeout_sec"]
+
+    @property
+    def data(self) -> SandboxData:
+        """Everything the API said about it."""
+        return self._data
+
+    async def refresh(self) -> AsyncSandbox:
+        """Its current state, from the API."""
+        self._data = {**self._data, **await self._client.json("GET", _core.path("v1", "sandboxes", self.id))}
+        return self
+
+    async def update(self, *, lifetime: int | None = None, idle_timeout: int | None = None, labels: dict[str, str] | None = None) -> AsyncSandbox:
+        """Extend its lifetime (seconds, counted from now), change its idle timeout or its labels."""
+        body = _core.compact({"lifetime_sec": lifetime, "idle_timeout_sec": idle_timeout, "labels": labels})
+        self._data = {**self._data, **await self._client.json("PATCH", _core.path("v1", "sandboxes", self.id), json=body)}
+        return self
+
+    async def delete(self) -> None:
+        """Delete it, with everything in it."""
+        await self._client.request("DELETE", _core.path("v1", "sandboxes", self.id))
+
+    async def run(self, cmd: CommandLine, *, cwd: str | None = None, env: dict[str, str] | None = None, secrets: builtins.list[str] | None = None,
+            timeout: float | None = None) -> CommandResult:
+        """
+        Run a command and wait for it: its exit code and all of its output. A string runs in ``sh -c``; a list is the
+        program and its arguments. No time limit unless you give ``timeout`` (seconds). A non-zero exit code is a
+        result, not an error. ``secrets`` names stored secrets this command alone gets as environment variables.
+        """
+        return await (await self.spawn(cmd, cwd=cwd, env=env, secrets=secrets)).wait(timeout=timeout)
+
+    async def spawn(self, cmd: CommandLine, *, cwd: str | None = None, env: dict[str, str] | None = None, secrets: builtins.list[str] | None = None,
+              keep: bool | None = None, stdin: bool | None = None, timeout_sec: int | None = None) -> AsyncCommand:
+        """
+        Start a command in the background and get it at once: follow its ``output()``, ``wait()`` for it,
+        ``write()`` to it, ``kill()`` it, or find it again later with ``command(id)``. With ``keep=True`` it runs on
+        its own and carries on across the sandbox's sleep: start dev servers, databases and daemons this way. (On the
+        ``standard`` runtime, a program still running at a sleep is kept only if it was started with ``keep``.)
+        """
+        body = _core.spawn_body(cmd, cwd=cwd, env=env, secrets=secrets, keep=keep, stdin=stdin, timeout_sec=timeout_sec)
+        return AsyncCommand(self._client, self.id, await self._client.json("POST", _core.path("v1", "sandboxes", self.id, "commands"), json=body))
+
+    async def command(self, id: str) -> AsyncCommand:
+        """A command started earlier, by its ID (from this or another process)."""
+        return AsyncCommand(self._client, self.id, await self._client.json("GET", _core.path("v1", "sandboxes", self.id, "commands", id)))
+
+    async def commands(self) -> builtins.list[AsyncCommand]:
+        """The commands of its current awake period."""
+        page = await self._client.json("GET", _core.path("v1", "sandboxes", self.id, "commands"))
+        return [AsyncCommand(self._client, self.id, c) for c in page["commands"]]
+
+    async def snapshot(self, *, name: str) -> AsyncSnapshot:
+        """
+        Take a snapshot: its whole state, files, memory and running programs. Sandboxes created from it start already
+        running, exactly as this one is now. This sandbox keeps running. On the ``vm`` runtime, wait until its
+        commands have ended first.
+        """
+        # taken while it runs; the answer comes once the snapshot is stored
+        return AsyncSnapshot(self._client, await self._client.json("POST", "/v1/snapshots", json={"name": name, "from": self.id}, timeout=600))
+
+    async def browser(self, *, ttl: int | None = None) -> BrowserLinks:
+        """
+        Links to its browser, starting it if needed: ``cdp_url`` for your code, ``live_view_url`` to watch. They work
+        for an hour, or ``ttl`` seconds (60 to a day, never past the sandbox's lifetime). Treat ``cdp_url`` as a
+        password.
+        """
+        r = await self._client.json("POST", _core.path("v1", "sandboxes", self.id, "browser"), json=_core.compact({"ttl_sec": ttl}), timeout=120)
+        return BrowserLinks(cdp_url=r["cdp_url"], live_view_url=r["live_view_url"], expires_at=_time(r["expires_at"]))
+
+    async def close_browser(self) -> None:
+        """Revoke every link to its browser, close their connections and stop the browser."""
+        await self._client.request("DELETE", _core.path("v1", "sandboxes", self.id, "browser"))
+
+    async def desktop(self) -> DesktopLink:
+        """A single-use link to watch and use its desktop (a sandbox created with ``needs=["desktop"]``)."""
+        r = await self._client.json("POST", _core.path("v1", "sandboxes", self.id, "desktop"))
+        return DesktopLink(url=r["url"], expires_in=r["expires_in"])
+
+
+class AsyncCommand:
+    """
+    A command running in a sandbox, started with ``sandbox.spawn()`` or found again with ``sandbox.command(id)``.
+    Follow its output with ``output()``, wait for it with ``wait()``, write to it, or stop it. A kept command
+    (``keep=True``) runs on its own: its status is ``detached`` and its output goes to the file named in ``log``.
+    """
+
+    def __init__(self, client: AsyncFibre, sandbox_id: str, data: CommandData):
+        self._client = client
+        self._data = data
+        self.id: str = data["command_id"]
+        self._base = _core.path("v1", "sandboxes", sandbox_id, "commands", self.id)
+
+    def __repr__(self) -> str:
+        return f"<AsyncCommand {self.id} {self.status}>"
+
+    @property
+    def status(self) -> str:
+        """``running``, then ``exited`` or ``killed``; ``detached`` for a kept command; ``lost`` if the sandbox lost
+        track of it."""
+        return self._data["status"]
+
+    @property
+    def exit_code(self) -> int | None:
+        return self._data["exit_code"]
+
+    @property
+    def pid(self) -> int | None:
+        """A kept command's process ID in the sandbox."""
+        return self._data.get("pid")
+
+    @property
+    def log(self) -> str | None:
+        """A kept command's output file in the sandbox (read it with ``sandbox.files.read``)."""
+        return self._data.get("log")
+
+    @property
+    def data(self) -> CommandData:
+        return self._data
+
+    async def refresh(self) -> AsyncCommand:
+        """The command's current status, from the sandbox."""
+        self._data = await self._client.json("GET", self._base)
+        return self
+
+    async def output(self, *, follow: bool = True, _deadline: float | None = None) -> AsyncIterator[OutputChunk]:
+        """
+        The command's output as it is written, until it ends. Pass ``follow=False`` for what is there now. If the
+        connection drops, it picks up where it left off. ``chunk.data`` is text; ``chunk.raw`` the exact bytes.
+        """
+        out = _core.Output()
+        for reconnects in range(6):
+            params = _core.compact({"follow": 1 if follow else None, "stdout_offset": out.offsets["stdout"], "stderr_offset": out.offsets["stderr"]})
+            limit = max(0.1, _deadline - time.monotonic()) if _deadline else (0 if follow else None)
+            lines = _core.Lines()
+            async with self._client.stream("GET", f"{self._base}/logs", params=params, timeout=limit) as res:
+                async for piece in res.aiter_bytes():
+                    for line in lines.feed(piece):
+                        if (chunk := out.take(line)) is not None:
+                            yield chunk
+                        if _deadline and time.monotonic() > _deadline:
+                            raise FibreTimeoutError("deadline", code="timeout")
+                    if out.end:
+                        break
+                if not out.end:
+                    for line in lines.end():
+                        if (chunk := out.take(line)) is not None:
+                            yield chunk
+            if out.end:
+                self._data = {**self._data, "status": out.end["status"], "exit_code": out.end.get("exit_code")}
+                return
+            if not follow:
+                return
+            # the stream closed before the end: the command may be over, or the connection dropped
+            if (await self.refresh()).status != "running" or reconnects >= 5:
+                return
+
+    async def wait(self, *, timeout: float | None = None) -> CommandResult:
+        """
+        Wait for the command to end and return its result with all of its output. With ``timeout`` (seconds), a
+        command still running is stopped and a ``FibreTimeoutError`` raised. A kept command returns at once.
+        """
+        if self.status == "detached":
+            return CommandResult(exit_code=None, status="detached", stdout="", stderr="")
+        raw = {"stdout": b"", "stderr": b""}
+        deadline = time.monotonic() + timeout if timeout else None
+        try:
+            async for chunk in self.output(_deadline=deadline):
+                raw[chunk.stream] += chunk.raw
+        except FibreTimeoutError:
+            if deadline and time.monotonic() >= deadline - 0.2:
+                try:
+                    await self.kill()
+                except Exception:
+                    pass
+                raise FibreTimeoutError(f"command {self.id} still running after {timeout} s; stopped", code="command_timeout") from None
+            raise
+        if self.status == "running":
+            await self.refresh()
+        return CommandResult(exit_code=self.exit_code, status=self.status, stdout=raw["stdout"].decode(errors="replace"), stderr=raw["stderr"].decode(errors="replace"))
+
+    async def write(self, data: str | bytes) -> None:
+        """Write to the command's standard input (start it with ``stdin=True``)."""
+        await self._client.request("POST", f"{self._base}/stdin", content=data, headers={"content-type": "application/octet-stream"})
+
+    async def close_stdin(self) -> None:
+        """Close the command's standard input, so it sees the end of its input."""
+        await self._client.request("POST", f"{self._base}/stdin/close")
+
+    async def kill(self, *, signal: str | None = None, grace: float | None = None) -> AsyncCommand:
+        """Stop the command: ``TERM``, then ``KILL`` after ``grace`` seconds (5); ``signal="KILL"`` stops it at once."""
+        self._data = await self._client.json("POST", f"{self._base}/kill", json=_core.compact({"signal": signal, "grace_s": grace}))
+        return self
+
+
+class AsyncFiles:
+    """
+    The files of a sandbox (``sandbox.files``): write, read, list, inspect and remove. Any content, text or binary,
+    as large as the sandbox's free disk. Paths are absolute. A sleeping sandbox is woken first.
+    """
+
+    def __init__(self, client: AsyncFibre, sandbox_id: str):
+        self._client = client
+        self._base = _core.path("v1", "sandboxes", sandbox_id, "files")
+
+    async def write(self, path: str, content: str | bytes, *, mode: str | None = None) -> dict[str, Any]:
+        """Write a file, creating the directories on the way; a file already there is replaced. Returns its ``path``,
+        ``size`` and ``sha256``."""
+        return cast(dict[str, Any], await self._client.json("PUT", f"{self._base}/content", params=_core.compact({"path": path, "mode": mode}), content=content,
+                                 headers={"content-type": "application/octet-stream"}))
+
+    async def read(self, path: str) -> str:
+        """A file's content as text (UTF-8)."""
+        return (await self.read_bytes(path)).decode(errors="replace")
+
+    async def read_bytes(self, path: str) -> bytes:
+        """A file's content as bytes."""
+        return (await self._client.request("GET", f"{self._base}/content", params={"path": path})).content
+
+    async def list(self, path: str, *, limit: int | None = None) -> dict[str, Any]:
+        """One level of a directory: ``entries`` (each a ``FileEntry``), and ``truncated`` when there were more than
+        ``limit``."""
+        return cast(dict[str, Any], await self._client.json("GET", self._base, params=_core.compact({"path": path, "limit": limit})))
+
+    async def stat(self, path: str, *, checksum: str | None = None) -> FileEntry:
+        """One file or directory: its type, size, mode and time; with ``checksum="sha256"``, its hash."""
+        return cast(FileEntry, await self._client.json("GET", f"{self._base}/stat", params=_core.compact({"path": path, "checksum": checksum})))
+
+    async def remove(self, path: str, *, recursive: bool = False) -> None:
+        """Remove a file, or a directory with ``recursive=True``."""
+        await self._client.request("DELETE", self._base, params=_core.compact({"path": path, "recursive": "true" if recursive else None}))
+
+
+class AsyncSnapshot:
+    """
+    A snapshot: a sandbox's whole state, its files, memory and running programs, from ``sandbox.snapshot(name=…)``.
+    Sandboxes created from it with ``AsyncSandbox.create(snapshot=name)`` start already running, exactly where the source
+    was. A snapshot outlives the sandbox it was taken from, and is kept (and counts toward storage) until deleted.
+    """
+
+    def __init__(self, client: AsyncFibre, data: SnapshotData):
+        self._client = client
+        self._data = data
+        self.name: str = data["name"]
+
+    @classmethod
+    async def get(cls, name: str, *, client: AsyncFibre | None = None) -> AsyncSnapshot:
+        """A snapshot by its name."""
+        c = client or default_async_client()
+        return cls(c, await c.json("GET", _core.path("v1", "snapshots", name)))
+
+    @classmethod
+    async def list(cls, *, client: AsyncFibre | None = None) -> builtins.list[AsyncSnapshot]:
+        """Every snapshot of the account."""
+        c = client or default_async_client()
+        return [cls(c, t) for t in (await c.json("GET", "/v1/snapshots"))["snapshots"]]
+
+    def __repr__(self) -> str:
+        return f"<AsyncSnapshot {self.name}>"
+
+    @property
+    def source(self) -> str | None:
+        """The sandbox it was taken from."""
+        return self._data["from"]
+
+    @property
+    def created_at(self) -> datetime:
+        return _time(self._data["created_at"])
+
+    @property
+    def size_bytes(self) -> int | None:
+        """How much it stores, in bytes: files, memory and running programs."""
+        return self._data["size_bytes"]
+
+    @property
+    def monthly_cost_usd(self) -> float | None:
+        """What its size costs a month at the storage price, in US dollars (your plan's included storage comes first)."""
+        return self._data["monthly_cost_usd"]
+
+    @property
+    def data(self) -> SnapshotData:
+        return self._data
+
+    async def delete(self) -> None:
+        """Delete it. Refused while sandboxes created from it still exist."""
+        await self._client.request("DELETE", _core.path("v1", "snapshots", self.name))
+
+
+class AsyncSecret:
+    """
+    A stored secret: a value kept encrypted by Fibre and given to sandboxes by name, as an environment variable, only
+    where you name it (``secrets`` on a command, or on ``AsyncSandbox.create``). Values are write-only: once set, only
+    the name, version and times can be read back.
+    """
+
+    def __init__(self, client: AsyncFibre, data: dict[str, Any]):
+        self._client = client
+        self._data = data
+        self.name: str = data["name"]
+
+    @classmethod
+    async def set(cls, name: str, value: str, *, client: AsyncFibre | None = None) -> AsyncSecret:
+        """Set a secret: create it, or replace its value (a new version). Names are UPPER_SNAKE_CASE."""
+        c = client or default_async_client()
+        return cls(c, await c.json("POST", "/v1/secrets", json={"name": name, "value": value}))
+
+    @classmethod
+    async def get(cls, name: str, *, client: AsyncFibre | None = None) -> AsyncSecret:
+        """A secret by its name (its value is never returned)."""
+        c = client or default_async_client()
+        return cls(c, await c.json("GET", _core.path("v1", "secrets", name)))
+
+    @classmethod
+    async def list(cls, *, client: AsyncFibre | None = None) -> builtins.list[AsyncSecret]:
+        """Every secret of the account, by name."""
+        c = client or default_async_client()
+        return [cls(c, s) for s in (await c.json("GET", "/v1/secrets"))["secrets"]]
+
+    def __repr__(self) -> str:
+        return f"<AsyncSecret {self.name} v{self.version}>"
+
+    @property
+    def version(self) -> int:
+        """How many times its value was set."""
+        return int(self._data["version"])
+
+    @property
+    def created_at(self) -> datetime:
+        return _time(self._data["created_at"])
+
+    @property
+    def updated_at(self) -> datetime:
+        return _time(self._data["updated_at"])
+
+    @property
+    def data(self) -> dict[str, Any]:
+        return self._data
+
+    async def delete(self) -> None:
+        """Delete it. Sandboxes that named it start without it from then on."""
+        await self._client.request("DELETE", _core.path("v1", "secrets", self.name))

@@ -5,8 +5,7 @@ Official SDKs for [fibre](https://fibre.dev).
 | language | package | folder |
 |---|---|---|
 | TypeScript | `@fibre-dev/sdk` | [packages/typescript](packages/typescript) |
-
-A Python SDK is on the way.
+| Python | `fibre-sdk` | [packages/python](packages/python) |
 
 ## license
 
