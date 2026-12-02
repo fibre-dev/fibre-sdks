@@ -37,6 +37,7 @@ class Error(TypedDict):
         'key_resource_not_found',
         'sandbox_not_found',
         'service_not_found',
+        'exec_timeout',
         'sandbox_limit',
         'size_too_large',
         'needs_vm',
