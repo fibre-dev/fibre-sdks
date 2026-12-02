@@ -27,7 +27,8 @@ export interface SandboxCreateOptions {
   labels?: Record<string, string>;
   /** Seconds without activity before it sleeps (300); `0` never sleeps. */
   idleTimeout?: number;
-  /** Seconds before it is deleted (3600), 60 to 86400; extend it later with `update({ lifetime })`. */
+  /** Seconds before it is deleted automatically, 60 up to 10 years; left out, it is kept until you delete it. Change or
+   * remove it later with `update({ lifetime })`. */
   lifetime?: number;
   /** The port its `url` serves. */
   exposedPort?: number;
@@ -171,9 +172,9 @@ export class Sandbox {
   get secrets(): string[] {
     return this.#data.secrets ?? [];
   }
-  /** When it will be deleted, unless its lifetime is extended. */
-  get expiresAt(): Date {
-    return new Date(this.#data.expires_at);
+  /** When its lifetime ends and it is deleted; `null` when it has none (kept until you delete it). */
+  get expiresAt(): Date | null {
+    return this.#data.expires_at ? new Date(this.#data.expires_at) : null;
   }
   /** Seconds without activity before it sleeps. */
   get idleTimeout(): number {
@@ -190,8 +191,9 @@ export class Sandbox {
     return this;
   }
 
-  /** Extend its lifetime (seconds, counted from now), change its idle timeout or its labels. */
-  async update(o: { lifetime?: number; idleTimeout?: number; labels?: Record<string, string> }): Promise<this> {
+  /** Set a new lifetime (seconds, counted from now) or remove it (`null`: kept until you delete it), change its idle
+   * timeout or its labels. */
+  async update(o: { lifetime?: number | null; idleTimeout?: number; labels?: Record<string, string> }): Promise<this> {
     const body = { lifetime_sec: o.lifetime, idle_timeout_sec: o.idleTimeout, labels: o.labels };
     this.#data = { ...this.#data, ...(await this.#client.json<SandboxData>("PATCH", `/v1/sandboxes/${this.id}`, { body })) };
     return this;
@@ -243,7 +245,7 @@ export class Sandbox {
 
   /**
    * Links to its browser, starting it if needed: `cdpUrl` for your code, `liveViewUrl` to watch. They work for an
-   * hour, or `ttl` seconds (60 to a day, never past the sandbox's lifetime). Treat `cdpUrl` as a password.
+   * hour, or `ttl` seconds (60 to a day, never past the sandbox's lifetime if it has one). Treat `cdpUrl` as a password.
    */
   async browser(o: { ttl?: number } = {}): Promise<BrowserLinks> {
     const r = await this.#client.json<{ cdp_url: string; live_view_url: string; expires_at: string }>("POST", `/v1/sandboxes/${this.id}/browser`, {

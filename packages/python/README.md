@@ -66,7 +66,8 @@ same = Sandbox.get(sbx.id)
 for s in Sandbox.list(labels={"team": "docs"}):
     print(s.id, s.status)
 
-sbx.update(lifetime=7200)  # a new lifetime, counted from now
+sbx.update(lifetime=7200)  # deleted two hours from now
+sbx.update(lifetime=None)  # no lifetime: kept until you delete it
 ```
 
 ## runtimes

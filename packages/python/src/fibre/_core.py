@@ -43,6 +43,16 @@ def error_body(status: int, text: str, reason: str) -> dict[str, Any]:
     return {"error": text[:300] or reason or f"status {status}"}
 
 
+class _Unset:
+    """A field left as it is, where ``None`` means something (``update(lifetime=None)`` removes the lifetime)."""
+
+    def __repr__(self) -> str:
+        return "UNSET"
+
+
+UNSET: Any = _Unset()
+
+
 def compact(d: dict[str, Any]) -> dict[str, Any]:
     """Leave out what was not given, so the API's defaults apply."""
     return {k: v for k, v in d.items() if v is not None}

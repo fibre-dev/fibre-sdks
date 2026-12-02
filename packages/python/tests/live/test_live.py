@@ -103,10 +103,14 @@ def test_finds_it_again_by_id_and_by_labels_and_updates_it(sbx: Sandbox) -> None
     assert Sandbox.get(sbx.id).id == sbx.id
     assert sbx.id in [s.id for s in Sandbox.list(labels=LABELS)]
     before = sbx.expires_at
+    assert before is not None
     time.sleep(1.1)
     sbx.update(lifetime=3600, labels={**LABELS, "stage": "review"})
-    assert sbx.expires_at > before
+    assert sbx.expires_at is not None and sbx.expires_at > before
     assert sbx.labels["stage"] == "review"
+    sbx.update(lifetime=None)
+    assert sbx.expires_at is None
+    sbx.update(lifetime=1800)
 
 
 def test_works_the_same_after_the_sandbox_has_slept(sbx: Sandbox) -> None:

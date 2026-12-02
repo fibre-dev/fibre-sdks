@@ -37,7 +37,7 @@ export interface paths {
         delete: operations["deleteV1SandboxesId"];
         options?: never;
         head?: never;
-        /** Extend the lifetime (from now), change the idle timeout or the labels */
+        /** Set or remove the lifetime (from now), change the idle timeout or the labels */
         patch: operations["patchV1SandboxesId"];
         trace?: never;
     };
@@ -714,8 +714,8 @@ export interface components {
             init: "systemd" | null;
             /** Format: date-time */
             created_at: string;
-            /** Format: date-time */
-            expires_at: string;
+            /** @description When its lifetime ends and it is deleted; null when it has none (kept until deleted) */
+            expires_at: string | null;
             idle_timeout_sec: number;
             /** @enum {string} */
             ready: "port" | "process";
@@ -985,8 +985,8 @@ export interface operations {
                             init: "systemd" | null;
                             /** Format: date-time */
                             created_at: string;
-                            /** Format: date-time */
-                            expires_at: string;
+                            /** @description When its lifetime ends and it is deleted; null when it has none (kept until deleted) */
+                            expires_at: string | null;
                             idle_timeout_sec: number;
                             /** @enum {string} */
                             ready: "port" | "process";
@@ -1083,8 +1083,8 @@ export interface operations {
                         init: "systemd" | null;
                         /** Format: date-time */
                         created_at: string;
-                        /** Format: date-time */
-                        expires_at: string;
+                        /** @description When its lifetime ends and it is deleted; null when it has none (kept until deleted) */
+                        expires_at: string | null;
                         idle_timeout_sec: number;
                         /** @enum {string} */
                         ready: "port" | "process";
@@ -1164,8 +1164,8 @@ export interface operations {
                         init: "systemd" | null;
                         /** Format: date-time */
                         created_at: string;
-                        /** Format: date-time */
-                        expires_at: string;
+                        /** @description When its lifetime ends and it is deleted; null when it has none (kept until deleted) */
+                        expires_at: string | null;
                         idle_timeout_sec: number;
                         /** @enum {string} */
                         ready: "port" | "process";
@@ -1245,7 +1245,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    lifetime_sec?: number;
+                    lifetime_sec?: number | null;
                     idle_timeout_sec?: number;
                     labels?: {
                         [key: string]: string;
@@ -1274,8 +1274,8 @@ export interface operations {
                         init: "systemd" | null;
                         /** Format: date-time */
                         created_at: string;
-                        /** Format: date-time */
-                        expires_at: string;
+                        /** @description When its lifetime ends and it is deleted; null when it has none (kept until deleted) */
+                        expires_at: string | null;
                         idle_timeout_sec: number;
                         /** @enum {string} */
                         ready: "port" | "process";

@@ -276,3 +276,27 @@ def test_secrets_named_on_create_and_on_a_command_and_set_list_get_delete() -> N
     assert [x.name for x in Secret.list(client=c)] == ["OPENAI_API_KEY"]
     Secret.get("OPENAI_API_KEY", client=c).delete()
     assert (fake.calls[5].method, fake.calls[5].url.path) == ("DELETE", "/v1/secrets/OPENAI_API_KEY")
+
+
+def test_lifetime_none_means_kept_and_update_sets_or_removes_it() -> None:
+    fake = Fake([{**SBX, "expires_at": None}, SBX, {**SBX, "expires_at": None}, SBX])
+    sbx = Sandbox.create(client=fake.client())
+    assert sbx.expires_at is None
+    sbx.update(lifetime=7200)
+    assert json.loads(fake.calls[1].content) == {"lifetime_sec": 7200}
+    assert sbx.expires_at is not None and sbx.expires_at.year == 2026
+    sbx.update(lifetime=None)
+    assert json.loads(fake.calls[2].content) == {"lifetime_sec": None}
+    assert sbx.expires_at is None
+    sbx.update(idle_timeout=60)
+    assert json.loads(fake.calls[3].content) == {"idle_timeout_sec": 60}
+
+
+async def test_async_update_removes_the_lifetime_with_none() -> None:
+    fake = Fake([{**SBX, "expires_at": None}])
+    c = fake.async_client()
+    sbx = AsyncSandbox(c, SBX)  # type: ignore[arg-type]
+    await sbx.update(lifetime=None)
+    assert json.loads(fake.calls[0].content) == {"lifetime_sec": None}
+    assert sbx.expires_at is None
+    await c.close()

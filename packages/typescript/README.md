@@ -56,7 +56,8 @@ const sbx = await Sandbox.create({ labels: { team: "docs" }, lifetime: 3600, idl
 const same = await Sandbox.get(sbx.id);
 for await (const s of Sandbox.list({ labels: { team: "docs" } })) console.log(s.id, s.status);
 
-await sbx.update({ lifetime: 7200 }); // a new lifetime, counted from now
+await sbx.update({ lifetime: 7200 }); // deleted two hours from now
+await sbx.update({ lifetime: null }); // no lifetime: kept until you delete it
 ```
 
 ## runtimes

@@ -178,4 +178,18 @@ describe("sandboxes and files", () => {
     await (await Secret.get("OPENAI_API_KEY", c)).delete();
     expect([f.calls[5].method, f.calls[5].url.pathname]).toEqual(["DELETE", "/v1/secrets/OPENAI_API_KEY"]);
   });
+
+  it("lifetime: none means kept until deleted; update sets one or removes it with null", async () => {
+    const f = fake([{ json: { ...SBX, expires_at: null } }, { json: SBX }, { json: { ...SBX, expires_at: null } }, { json: SBX }]);
+    const sbx = await Sandbox.create({}, f.client());
+    expect(sbx.expiresAt).toBeNull();
+    await sbx.update({ lifetime: 7200 });
+    expect(JSON.parse(f.calls[1].body as string)).toEqual({ lifetime_sec: 7200 });
+    expect(sbx.expiresAt?.toISOString()).toBe("2026-11-20T00:00:00.000Z");
+    await sbx.update({ lifetime: null });
+    expect(JSON.parse(f.calls[2].body as string)).toEqual({ lifetime_sec: null });
+    expect(sbx.expiresAt).toBeNull();
+    await sbx.update({ idleTimeout: 60 });
+    expect(JSON.parse(f.calls[3].body as string)).toEqual({ idle_timeout_sec: 60 });
+  });
 });

@@ -70,7 +70,8 @@ class Sandbox:
             command that needs a secret.
         :param labels: your own labels, to find it again with ``Sandbox.list(labels=…)``.
         :param idle_timeout: seconds without activity before it sleeps (300); 0 never sleeps.
-        :param lifetime: seconds before it is deleted (3600), 60 to 86400; extend it later with ``update()``.
+        :param lifetime: seconds before it is deleted automatically, 60 up to 10 years; left out, it is kept until you
+            delete it. Change or remove it later with ``update()``.
         :param exposed_port: the port its ``url`` serves.
         :param snapshot: start from a snapshot: a sandbox saved with its memory, already running where it was.
         :param network: which sites it may reach: ``{"block": True}``, or ``{"allow": ["example.com", …]}``.
@@ -149,9 +150,10 @@ class Sandbox:
         return self._data.get("secrets", [])
 
     @property
-    def expires_at(self) -> datetime:
-        """When it will be deleted, unless its lifetime is extended."""
-        return _time(self._data["expires_at"])
+    def expires_at(self) -> datetime | None:
+        """When its lifetime ends and it is deleted; ``None`` when it has none (kept until you delete it)."""
+        when = self._data.get("expires_at")
+        return _time(when) if when else None
 
     @property
     def idle_timeout(self) -> int:
@@ -168,9 +170,12 @@ class Sandbox:
         self._data = {**self._data, **self._client.json("GET", _core.path("v1", "sandboxes", self.id))}
         return self
 
-    def update(self, *, lifetime: int | None = None, idle_timeout: int | None = None, labels: dict[str, str] | None = None) -> Sandbox:
-        """Extend its lifetime (seconds, counted from now), change its idle timeout or its labels."""
-        body = _core.compact({"lifetime_sec": lifetime, "idle_timeout_sec": idle_timeout, "labels": labels})
+    def update(self, *, lifetime: int | None = _core.UNSET, idle_timeout: int | None = None, labels: dict[str, str] | None = None) -> Sandbox:
+        """Set a new lifetime (seconds, counted from now) or remove it (``None``: kept until you delete it), change its
+        idle timeout or its labels."""
+        body = _core.compact({"idle_timeout_sec": idle_timeout, "labels": labels})
+        if lifetime is not _core.UNSET:
+            body["lifetime_sec"] = lifetime
         self._data = {**self._data, **self._client.json("PATCH", _core.path("v1", "sandboxes", self.id), json=body)}
         return self
 
@@ -219,7 +224,7 @@ class Sandbox:
     def browser(self, *, ttl: int | None = None) -> BrowserLinks:
         """
         Links to its browser, starting it if needed: ``cdp_url`` for your code, ``live_view_url`` to watch. They work
-        for an hour, or ``ttl`` seconds (60 to a day, never past the sandbox's lifetime). Treat ``cdp_url`` as a
+        for an hour, or ``ttl`` seconds (60 to a day, never past the sandbox's lifetime if it has one). Treat ``cdp_url`` as a
         password.
         """
         r = self._client.json("POST", _core.path("v1", "sandboxes", self.id, "browser"), json=_core.compact({"ttl_sec": ttl}), timeout=120)

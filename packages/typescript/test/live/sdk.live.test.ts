@@ -84,11 +84,14 @@ describe.skipIf(!live)("the SDK against a real API", { timeout: 300_000 }, () =>
     const found: string[] = [];
     for await (const s of Sandbox.list({ labels })) found.push(s.id);
     expect(found).toContain(sbx.id);
-    const before = sbx.expiresAt.getTime();
+    const before = sbx.expiresAt!.getTime();
     await new Promise((r) => setTimeout(r, 1100));
     await sbx.update({ lifetime: 3600, labels: { ...labels, stage: "review" } });
-    expect(sbx.expiresAt.getTime()).toBeGreaterThan(before);
+    expect(sbx.expiresAt!.getTime()).toBeGreaterThan(before);
     expect(sbx.labels.stage).toBe("review");
+    await sbx.update({ lifetime: null });
+    expect(sbx.expiresAt).toBeNull();
+    await sbx.update({ lifetime: 1800 });
   });
 
   it("works the same after the sandbox has slept", async () => {

@@ -122,7 +122,7 @@ class Sandbox(TypedDict):
     runtime: Literal['standard', 'vm']
     init: Literal['systemd'] | None
     created_at: str
-    expires_at: str
+    expires_at: str | None
     idle_timeout_sec: int
     ready: Literal['port', 'process']
     network: dict[str, Any] | None
