@@ -8,7 +8,7 @@ from typing import Any, cast, Iterator
 
 from . import _core
 from ._client import Fibre, default_client
-from ._types import BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, FileEntry, Need, OutputChunk, Runtime, SandboxData, Size, SnapshotData
+from ._types import BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, FileEntry, FileStat, Need, OutputChunk, Runtime, SandboxData, Size, SnapshotData
 from .errors import FibreTimeoutError
 
 
@@ -384,9 +384,9 @@ class Files:
         ``limit``."""
         return cast(dict[str, Any], self._client.json("GET", self._base, params=_core.compact({"path": path, "limit": limit})))
 
-    def stat(self, path: str, *, checksum: str | None = None) -> FileEntry:
+    def stat(self, path: str, *, checksum: str | None = None) -> FileStat:
         """One file or directory: its type, size, mode and time; with ``checksum="sha256"``, its hash."""
-        return cast(FileEntry, self._client.json("GET", f"{self._base}/stat", params=_core.compact({"path": path, "checksum": checksum})))
+        return cast(FileStat, self._client.json("GET", f"{self._base}/stat", params=_core.compact({"path": path, "checksum": checksum})))
 
     def remove(self, path: str, *, recursive: bool = False) -> None:
         """Remove a file, or a directory with ``recursive=True``."""

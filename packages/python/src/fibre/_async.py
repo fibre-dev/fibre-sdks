@@ -10,7 +10,7 @@ from typing import Any, cast, AsyncIterator
 
 from . import _core
 from ._client import AsyncFibre, default_async_client
-from ._types import BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, FileEntry, Need, OutputChunk, Runtime, SandboxData, Size, SnapshotData
+from ._types import BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, FileEntry, FileStat, Need, OutputChunk, Runtime, SandboxData, Size, SnapshotData
 from .errors import FibreTimeoutError
 
 
@@ -387,9 +387,9 @@ class AsyncFiles:
         ``limit``."""
         return cast(dict[str, Any], await self._client.json("GET", self._base, params=_core.compact({"path": path, "limit": limit})))
 
-    async def stat(self, path: str, *, checksum: str | None = None) -> FileEntry:
+    async def stat(self, path: str, *, checksum: str | None = None) -> FileStat:
         """One file or directory: its type, size, mode and time; with ``checksum="sha256"``, its hash."""
-        return cast(FileEntry, await self._client.json("GET", f"{self._base}/stat", params=_core.compact({"path": path, "checksum": checksum})))
+        return cast(FileStat, await self._client.json("GET", f"{self._base}/stat", params=_core.compact({"path": path, "checksum": checksum})))
 
     async def remove(self, path: str, *, recursive: bool = False) -> None:
         """Remove a file, or a directory with ``recursive=True``."""

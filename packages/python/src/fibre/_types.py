@@ -18,6 +18,12 @@ class SandboxData(api.Sandbox):
 
 CommandData = api.Command
 FileEntry = api.FileEntry
+
+
+class FileStat(FileEntry):
+    """A ``files.stat()`` answer: the file's entry, with ``sha256`` when it was asked for (``checksum="sha256"``)."""
+
+    sha256: NotRequired[str]
 SnapshotData = api.Snapshot
 
 Runtime = Literal["standard", "vm"]

@@ -20,6 +20,7 @@ from ._types import (
     CommandResult,
     DesktopLink,
     FileEntry,
+    FileStat,
     Need,
     OutputChunk,
     Runtime,
@@ -47,6 +48,6 @@ __all__ = [
     "AsyncCommand", "AsyncFibre", "AsyncFiles", "AsyncSandbox", "AsyncSecret", "AsyncSnapshot", "AuthenticationError", "BrowserLinks", "Command",
     "CommandData", "DesktopLink", "Secret", "Snapshot", "SnapshotData",
     "CommandLine", "CommandResult", "ConflictError", "Fibre", "FibreConnectionError", "FibreError", "FibreTimeoutError",
-    "FileEntry", "Files", "Need", "NotFoundError", "OutputChunk", "PaymentRequiredError", "PermissionDeniedError",
+    "FileEntry", "FileStat", "Files", "Need", "NotFoundError", "OutputChunk", "PaymentRequiredError", "PermissionDeniedError",
     "RateLimitError", "Runtime", "Sandbox", "SandboxData", "ServerError", "Size", "ValidationError", "VERSION",
 ]
