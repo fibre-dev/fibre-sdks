@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 import time
@@ -300,3 +301,18 @@ async def test_async_update_removes_the_lifetime_with_none() -> None:
     assert json.loads(fake.calls[0].content) == {"lifetime_sec": None}
     assert sbx.expires_at is None
     await c.close()
+
+
+def test_the_default_async_client_is_one_per_event_loop(monkeypatch: pytest.MonkeyPatch) -> None:
+    from fibre import _client
+
+    monkeypatch.setenv("FIBRE_API_KEY", "k")
+    monkeypatch.setattr(_client, "_shared_async", None)
+
+    async def two() -> tuple[AsyncFibre, AsyncFibre]:
+        return _client.default_async_client(), _client.default_async_client()
+
+    a, b = asyncio.run(two())
+    c, _ = asyncio.run(two())
+    assert a is b and c is not a
+

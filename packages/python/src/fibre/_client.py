@@ -159,7 +159,7 @@ class AsyncFibre(_Base):
 
 
 _shared: Fibre | None = None
-_shared_async: AsyncFibre | None = None
+_shared_async: tuple[asyncio.AbstractEventLoop, AsyncFibre] | None = None
 
 
 def default_client() -> Fibre:
@@ -171,7 +171,10 @@ def default_client() -> Fibre:
 
 
 def default_async_client() -> AsyncFibre:
+    """The async client ``AsyncSandbox.create()`` and friends use: one per event loop, because a client's connections
+    belong to the loop that opened them (a second ``asyncio.run()`` gets a client of its own)."""
     global _shared_async
-    if _shared_async is None:
-        _shared_async = AsyncFibre()
-    return _shared_async
+    loop = asyncio.get_running_loop()
+    if _shared_async is None or _shared_async[0] is not loop:
+        _shared_async = (loop, AsyncFibre())
+    return _shared_async[1]
