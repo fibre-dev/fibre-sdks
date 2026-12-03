@@ -73,8 +73,6 @@ const BY_STATUS: Record<number, typeof FibreError> = {
 /** The error for an API answer with an error status. */
 export function errorFromAnswer(status: number, body: ErrorBody): FibreError {
   const Kind = BY_STATUS[status] ?? (status >= 500 ? ServerError : FibreError);
-  // some errors carry the cause behind a general `error` in `message`
-  const detail = typeof body.message === "string" && body.message !== body.error ? body.message : undefined;
-  const text = body.error ?? `request failed with status ${status}`;
-  return new Kind(detail ? `${text}: ${detail}` : text, { status, body });
+  // `error` is the whole message: the API keeps what failed inside to itself
+  return new Kind(body.error ?? `request failed with status ${status}`, { status, body });
 }

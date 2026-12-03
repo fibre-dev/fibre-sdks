@@ -136,12 +136,12 @@ def test_does_not_retry_a_command_start_and_retries_a_create_with_the_same_idemp
     assert json.loads(fake.calls[0].content) == {"labels": {"a": "b"}}
 
 
-def test_does_not_retry_a_create_that_failed_with_503_and_puts_the_detail_in_the_message() -> None:
-    fake = Fake([(503, {"error": "could not start the sandbox", "code": "start_failed", "message": "port 3000 never opened"})])
+def test_does_not_retry_a_create_that_failed_with_503_and_the_error_is_the_whole_message() -> None:
+    fake = Fake([(503, {"error": "could not start the sandbox", "code": "start_failed", "message": "an internal cause"})])
     with pytest.raises(ServerError) as e:
         Sandbox.create(client=fake.client())
     assert len(fake.calls) == 1
-    assert str(e.value) == "could not start the sandbox: port 3000 never opened"
+    assert str(e.value) == "could not start the sandbox"
 
 
 def test_create_sends_the_options_in_the_api_s_names() -> None:

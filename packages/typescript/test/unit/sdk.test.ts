@@ -94,11 +94,11 @@ describe("client", () => {
     expect(JSON.parse(g.calls[0].body as string)).toMatchObject({ labels: { a: "b" }, idle_timeout_sec: 60 });
   });
 
-  it("does not retry a create that failed with 503, and puts the API's detail in the message", async () => {
-    const f = fake([{ status: 503, json: { error: "No capacity available", code: "engine_error", message: "port 8000 not ready after 120s" } }]);
+  it("does not retry a create that failed with 503; the API's `error` is the whole message", async () => {
+    const f = fake([{ status: 503, json: { error: "Sandbox started but port 8000 not ready after 120s", code: "engine_error", message: "an internal cause" } }]);
     const e = await Sandbox.create({}, f.client()).catch((x) => x);
     expect(e).toBeInstanceOf(ServerError);
-    expect(e.message).toBe("No capacity available: port 8000 not ready after 120s");
+    expect(e.message).toBe("Sandbox started but port 8000 not ready after 120s");
     expect(f.calls).toHaveLength(1);
   });
 });

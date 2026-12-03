@@ -89,7 +89,5 @@ _BY_STATUS: dict[int, type[FibreError]] = {
 def error_from_answer(status: int, body: dict[str, Any]) -> FibreError:
     """The error for an API answer with an error status."""
     kind = _BY_STATUS.get(status) or (ServerError if status >= 500 else FibreError)
-    # some errors carry the cause behind a general `error` in `message`
-    detail = body.get("message") if isinstance(body.get("message"), str) and body.get("message") != body.get("error") else None
-    text = body.get("error") or f"request failed with status {status}"
-    return kind(f"{text}: {detail}" if detail else text, status=status, body=body)
+    # `error` is the whole message: the API keeps what failed inside to itself
+    return kind(body.get("error") or f"request failed with status {status}", status=status, body=body)

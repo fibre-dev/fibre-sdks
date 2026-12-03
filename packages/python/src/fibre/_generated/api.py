@@ -58,6 +58,7 @@ class Error(TypedDict):
         'not_running',
         'command_required',
         'exec_failed',
+        'sandbox_unreachable',
         'engine_unreachable',
         'command_not_found',
         'path_required',
@@ -259,7 +260,6 @@ class Storage(TypedDict):
 class BillingAccount(TypedDict):
     plan: str
     status: str
-    enforced: bool
     trial: Trial
     period: Period
     credit_usd: float
@@ -278,10 +278,6 @@ class Sizes(TypedDict):
     per_hour: float
 
 
-class Gpu(TypedDict):
-    per_card_per_hour: float
-
-
 class Plans(TypedDict):
     per_month: float
     sandboxes: int
@@ -296,7 +292,6 @@ class Storage1(TypedDict):
 class Pricing(TypedDict):
     billing: str
     sizes: dict[str, Sizes]
-    gpu: dict[str, Gpu]
     plans: dict[str, Plans]
     paid_wake: float
     storage: Storage1
