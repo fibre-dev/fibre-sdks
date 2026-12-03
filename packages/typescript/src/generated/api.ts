@@ -1011,7 +1011,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1123,7 +1123,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1186,7 +1186,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1223,7 +1223,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1296,7 +1296,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1339,7 +1339,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1389,7 +1389,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1450,7 +1450,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1497,7 +1497,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1536,7 +1536,7 @@ export interface operations {
                     "application/x-ndjson": string;
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1574,7 +1574,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1608,7 +1608,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1662,7 +1662,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1713,7 +1713,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1755,7 +1755,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1800,7 +1800,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1834,7 +1834,7 @@ export interface operations {
                     "application/octet-stream": string;
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1880,7 +1880,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1914,7 +1914,7 @@ export interface operations {
                     "application/octet-stream": string;
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -1958,7 +1958,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2004,7 +2004,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2040,7 +2040,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2077,7 +2077,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2125,7 +2125,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2176,7 +2176,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2222,7 +2222,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2259,7 +2259,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2304,7 +2304,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2353,7 +2353,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2390,7 +2390,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2430,7 +2430,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2473,7 +2473,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2511,7 +2511,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2548,7 +2548,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2591,7 +2591,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2638,7 +2638,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2675,7 +2675,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2711,7 +2711,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2748,7 +2748,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2785,7 +2785,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2820,7 +2820,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2868,7 +2868,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2904,7 +2904,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -2947,7 +2947,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3020,7 +3020,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3058,7 +3058,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3097,7 +3097,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3130,7 +3130,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3169,7 +3169,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3211,7 +3211,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3278,7 +3278,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
@@ -3309,7 +3309,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description An error; its code is listed at https://fibre.dev/docs/api-reference/errors */
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
             default: {
                 headers: {
                     [name: string]: unknown;
