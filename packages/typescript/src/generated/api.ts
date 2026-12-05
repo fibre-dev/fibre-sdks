@@ -483,7 +483,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Open billing sessions */
+        /** What is awake now, with its cost so far */
         get: operations["getV1BillingCurrent"];
         put?: never;
         post?: never;
@@ -500,7 +500,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Usage by service in a period */
+        /** Usage per sandbox, or per value of a label, in a period */
         get: operations["getV1BillingUsage"];
         put?: never;
         post?: never;
@@ -2803,9 +2803,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        sessions: {
+                        sessions: ({
+                            sandbox_id: string | null;
+                            labels: {
+                                [key: string]: string;
+                            };
+                            cpu_cores: number;
+                            memory_mb: number;
+                            rate_per_second: number;
+                            started_at: string;
+                            seconds_elapsed: number;
+                            cost_so_far: number;
+                        } & {
                             [key: string]: unknown;
-                        }[];
+                        })[];
                     } & {
                         [key: string]: unknown;
                     };
@@ -2825,10 +2836,14 @@ export interface operations {
     getV1BillingUsage: {
         parameters: {
             query?: {
-                /** @description date */
+                /** @description date (the 1st of this month) */
                 from?: string;
-                /** @description date */
+                /** @description date (now) */
                 to?: string;
+                /** @description a label value, every one given must match */
+                "label.<key>"?: string;
+                /** @description label.<key>: one row per value of that label instead of per sandbox */
+                group_by?: string;
                 /** @description slug */
                 project?: string;
             };
@@ -2845,13 +2860,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        services: {
+                        sandboxes?: ({
+                            id: string | null;
+                            labels: {
+                                [key: string]: string;
+                            };
+                            deleted: boolean;
+                            hours: number;
+                            cost: number;
+                        } & {
                             [key: string]: unknown;
-                        }[];
+                        })[];
+                        group_by?: string;
+                        groups?: ({
+                            value: string | null;
+                            hours: number;
+                            cost: number;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
                         total: {
+                            hours: number;
+                            cost: number;
+                        } & {
                             [key: string]: unknown;
                         };
                         period: {
+                            from: string;
+                            to: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     } & {
