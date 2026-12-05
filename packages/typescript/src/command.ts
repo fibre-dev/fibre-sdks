@@ -4,6 +4,10 @@ import type { CommandData, CommandLogLine, CommandResult, OutputChunk } from "./
 
 const utf8 = new TextEncoder();
 
+function fromBase64(s: string): Uint8Array {
+  return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+}
+
 /**
  * A command running in a sandbox, started with `sandbox.spawn()` or found again with `sandbox.command(id)`. Follow
  * its output with `output()`, wait for it with `wait()`, write to it, or stop it. A kept command (`keep: true`)
@@ -54,6 +58,8 @@ export class Command {
    */
   async *output(o: { follow?: boolean; signal?: AbortSignal } = {}): AsyncGenerator<OutputChunk, void, undefined> {
     const offsets = { stdout: 0, stderr: 0 };
+    // text decoded per stream, so a character split across two lines stays whole
+    const text = { stdout: new TextDecoder(), stderr: new TextDecoder() };
     const follow = o.follow ?? true;
     for (let reconnects = 0; ; reconnects++) {
       const res = await this.#client.fetch("GET", `${this.#base}/logs`, {
@@ -69,10 +75,12 @@ export class Command {
           break;
         }
         if ("stream" in line) {
+          // output that is not text arrives as base64; offsets count bytes
+          const bytes = line.encoding === "base64" ? fromBase64(line.data) : utf8.encode(line.data);
           const skip = Math.max(0, offsets[line.stream] - line.offset);
-          const data = skip ? new TextDecoder().decode(utf8.encode(line.data).slice(skip)) : line.data;
-          offsets[line.stream] = Math.max(offsets[line.stream], line.offset + utf8.encode(line.data).byteLength);
-          if (data) yield { stream: line.stream, data };
+          offsets[line.stream] = Math.max(offsets[line.stream], line.offset + bytes.byteLength);
+          const raw = bytes.slice(skip);
+          if (raw.byteLength) yield { stream: line.stream, data: text[line.stream].decode(raw, { stream: true }), raw };
         }
       }
       if (ended || !follow) return;

@@ -130,6 +130,27 @@ describe("commands", () => {
     expect(f.calls[3].url.searchParams.get("stdout_offset")).toBe("2");
   });
 
+  it("binary output is decoded and text split inside a character stays whole", async () => {
+    const blob = new Uint8Array([0xff, 0xfe, 0x00, 0x01]);
+    const euro = new TextEncoder().encode("€"); // three bytes, split across two lines below
+    const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+    const line = (o: object) => JSON.stringify(o) + "\n";
+    const f = fake([
+      { status: 201, json: CMD },
+      { chunks: [
+        line({ stream: "stdout", data: b64(blob), encoding: "base64", offset: 0 }),
+        line({ stream: "stderr", data: b64(euro.slice(0, 1)), encoding: "base64", offset: 0 }),
+        line({ stream: "stderr", data: b64(euro.slice(1)), encoding: "base64", offset: 1 }),
+        line({ event: "end", exit_code: 0, status: "exited" }),
+      ] },
+    ]);
+    const sbx = new (Sandbox as any)(f.client(), SBX) as Sandbox;
+    const chunks = [];
+    for await (const c of (await sbx.spawn("x")).output()) chunks.push(c);
+    expect(chunks[0].raw).toEqual(blob);
+    expect(chunks.filter((c) => c.stream === "stderr").map((c) => c.data).join("")).toBe("€");
+  });
+
   it("a timeout stops the command and throws", async () => {
     const never = { status: 200, chunks: [] as string[] };
     const slow = (async (input: string, init: RequestInit = {}) => {

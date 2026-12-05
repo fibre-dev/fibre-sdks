@@ -13,7 +13,7 @@ export type CommandData = Schemas["Command"];
 // one line of a command's output stream. Declared here rather than taken from the spec: the spec allows extra fields
 // on every object, which leaves a union of them with no usable field types
 export type CommandLogLine =
-  | { stream: "stdout" | "stderr"; data: string; offset: number }
+  | { stream: "stdout" | "stderr"; data: string; offset: number; encoding?: "base64" }
   | { event: "end"; exit_code: number | null; status: CommandData["status"] };
 export type FileEntry = Schemas["FileEntry"];
 export type SnapshotData = Schemas["Snapshot"];
@@ -57,5 +57,7 @@ export interface CommandResult {
 /** A piece of a command's output, as it was written. */
 export interface OutputChunk {
   stream: "stdout" | "stderr";
+  /** The text (UTF-8; bytes that are not text are replaced). `raw` has the bytes exactly. */
   data: string;
+  raw: Uint8Array;
 }
