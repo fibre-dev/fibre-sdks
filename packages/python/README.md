@@ -1,6 +1,6 @@
 # fibre-sdk
 
-The Python SDK for [fibre](https://fibre.dev): sandboxes for agents and the code they write. A sandbox is an
+The Python SDK for [Fibre](https://fibre.dev): sandboxes for agents and the code they write. A sandbox is an
 isolated Linux machine you start with one call. When nobody uses it, it sleeps with its memory and comes back on the
 next call, and every method here works the same whether it is awake or asleep.
 

@@ -1,7 +1,7 @@
 {
   "name": "@fibre-dev/sdk",
   "version": "0.1.0",
-  "description": "TypeScript SDK for fibre: sandboxes for agents that sleep with their memory and wake on the next call",
+  "description": "TypeScript SDK for Fibre: sandboxes for agents that sleep with their memory and wake on the next call",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -43,6 +43,18 @@
   ],
   "author": "fibre",
   "license": "MIT",
+  "homepage": "https://docs.fibre.dev/sdks/typescript",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fibre-dev/fibre-sdks.git",
+    "directory": "packages/typescript"
+  },
+  "bugs": {
+    "url": "https://github.com/fibre-dev/fibre-sdks/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "devDependencies": {
     "@types/node": "^22.20.2",
     "openapi-typescript": "7.13.0",

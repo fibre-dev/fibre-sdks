@@ -26,6 +26,7 @@ dependencies = ["httpx2>=2.16,<3"]
 Homepage = "https://fibre.dev"
 Documentation = "https://docs.fibre.dev/sdks/python"
 Repository = "https://github.com/fibre-dev/fibre-sdks"
+Issues = "https://github.com/fibre-dev/fibre-sdks/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=9.2", "pytest-asyncio>=1.5", "mypy>=2.4", "datamodel-code-generator>=0.99", "playwright>=1.50"]
