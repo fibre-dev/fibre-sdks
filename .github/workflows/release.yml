@@ -1,0 +1,67 @@
+# Publish an SDK when its version is tagged: `typescript-v0.1.1` → @fibre-dev/sdk on npm, `python-v0.1.1` → fibre-sdk
+# on PyPI. Both registries trust this workflow (trusted publishing): no token is stored anywhere, and npm adds
+# provenance. The tag must match the package's version; a version already published is skipped.
+name: release
+
+on:
+  push:
+    tags:
+      - "typescript-v*"
+      - "python-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    if: startsWith(github.ref_name, 'typescript-v')
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/typescript
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Version matches the tag
+        run: test "typescript-v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm run test
+      - name: Publish
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if npm view "@fibre-dev/sdk@$version" version >/dev/null 2>&1; then echo "$version is already on npm"; exit 0; fi
+          npm publish
+
+  pypi:
+    if: startsWith(github.ref_name, 'python-v')
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Version matches the tag
+        run: test "python-v$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')" = "$GITHUB_REF_NAME"
+      - run: pip install build -e . "pytest>=9.2" "pytest-asyncio>=1.5"
+      - run: pytest
+      - run: python -m build
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: packages/python/dist
+          skip-existing: true
