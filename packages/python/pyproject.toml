@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fibre-sdk"
-version = "0.1.0"
+version = "0.1.1"
 description = "Fibre sandboxes from Python: isolated Linux machines you start with one call, that sleep with their memory when idle, and wake on the next call."
 readme = "README.md"
 license = "MIT"

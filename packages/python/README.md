@@ -4,11 +4,16 @@ The Python SDK for [Fibre](https://fibre.dev): sandboxes for agents and the code
 isolated Linux machine you start with one call. When nobody uses it, it sleeps with its memory and comes back on the
 next call, and every method here works the same whether it is awake or asleep.
 
+The full guide is at [docs.fibre.dev/sdks/python](https://docs.fibre.dev/sdks/python).
+
 ```bash
 pip install fibre-sdk
 ```
 
-Set `FIBRE_API_KEY` to your API key.
+Python 3.11 and later. One dependency, `httpx2`.
+
+Create an API key in the [Fibre console](https://console.fibre.dev) ([how](https://docs.fibre.dev/get-started/api-keys))
+and set it as `FIBRE_API_KEY`.
 
 ```python
 from fibre import Sandbox
@@ -27,7 +32,7 @@ with Sandbox.create(lifetime=600) as sbx:
     print(sbx.run("uname -a").stdout)
 ```
 
-## running commands
+## Running commands
 
 ```python
 # wait for it: its exit code and all of its output, with no time limit unless you give one
@@ -47,7 +52,7 @@ again = sbx.command(build.id)
 again.kill()
 ```
 
-## files
+## Files
 
 ```python
 sbx.files.write("/app/main.py", "print('hello')")
@@ -57,7 +62,7 @@ entries = sbx.files.list("/app")["entries"]
 sbx.files.remove("/app", recursive=True)
 ```
 
-## finding sandboxes again
+## Finding sandboxes again
 
 ```python
 sbx = Sandbox.create(labels={"team": "docs"}, lifetime=3600, idle_timeout=300)
@@ -70,17 +75,17 @@ sbx.update(lifetime=7200)  # deleted two hours from now
 sbx.update(lifetime=None)  # no lifetime: kept until you delete it
 ```
 
-## runtimes
+## Runtimes
 
-Leave `runtime` out and fibre picks: `standard` for most work, `vm` (a full virtual machine with its own kernel) when
-the sandbox needs one. Say what it needs and fibre chooses:
+Leave `runtime` out and Fibre picks: `standard` for most work, `vm` (a full virtual machine with its own kernel) when
+the sandbox needs one. Say what it needs and Fibre chooses:
 
 ```python
 vm = Sandbox.create(needs=["docker"])
 print(vm.runtime, vm.runtime_reason)  # vm needs:docker
 ```
 
-## async
+## Async
 
 `AsyncSandbox` has the same methods, for `asyncio`:
 
@@ -93,7 +98,7 @@ async with await AsyncSandbox.create() as sbx:
         print(chunk.data, end="")
 ```
 
-## errors
+## Errors
 
 Every error is a `FibreError` with a stable `code`, the `request_id`, and a `docs_url` that explains it. Catch the
 kind you care about:
@@ -111,7 +116,7 @@ Requests that failed to connect, or met a busy API, are tried again on their own
 sandbox is safe to retry. A command run with `timeout` that is still running then is stopped, and
 `FibreTimeoutError` raised.
 
-## more than one key, or another address
+## More than one key, or another address
 
 ```python
 from fibre import Fibre, Sandbox
@@ -120,8 +125,6 @@ client = Fibre(api_key="…", base_url="https://api.fibre.dev", timeout=60, max_
 sbx = Sandbox.create(size="small", client=client)
 ```
 
-Python 3.11 and later. One dependency, `httpx2`.
-
-## license
+## License
 
 MIT

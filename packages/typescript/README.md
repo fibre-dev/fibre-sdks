@@ -4,11 +4,16 @@ The TypeScript SDK for [Fibre](https://fibre.dev): sandboxes for agents and the 
 isolated Linux machine you start with one call. When nobody uses it, it sleeps with its memory and comes back on the
 next call, and every method here works the same whether it is awake or asleep.
 
+The full guide is at [docs.fibre.dev/sdks/typescript](https://docs.fibre.dev/sdks/typescript).
+
 ```bash
 npm install @fibre-dev/sdk
 ```
 
-Set `FIBRE_API_KEY` to your API key.
+Node 20 and later, Bun and Deno. No dependencies.
+
+Create an API key in the [Fibre console](https://console.fibre.dev) ([how](https://docs.fibre.dev/get-started/api-keys))
+and set it as `FIBRE_API_KEY`.
 
 ```ts
 import { Sandbox } from "@fibre-dev/sdk";
@@ -20,7 +25,7 @@ console.log(result.stdout); // 42
 await sbx.delete();
 ```
 
-## running commands
+## Running commands
 
 ```ts
 // wait for it: its exit code and all of its output, with no time limit unless you give one
@@ -38,7 +43,7 @@ const again = await sbx.command(build.id);
 await again.kill();
 ```
 
-## files
+## Files
 
 ```ts
 await sbx.files.write("/app/main.py", "print('hello')");
@@ -48,7 +53,7 @@ const { entries } = await sbx.files.list("/app");
 await sbx.files.remove("/app", { recursive: true });
 ```
 
-## finding sandboxes again
+## Finding sandboxes again
 
 ```ts
 const sbx = await Sandbox.create({ labels: { team: "docs" }, lifetime: 3600, idleTimeout: 300 });
@@ -60,17 +65,17 @@ await sbx.update({ lifetime: 7200 }); // deleted two hours from now
 await sbx.update({ lifetime: null }); // no lifetime: kept until you delete it
 ```
 
-## runtimes
+## Runtimes
 
-Leave `runtime` out and fibre picks: `standard` for most work, `vm` (a full virtual machine with its own kernel) when
-the sandbox needs one. Say what it needs and fibre chooses:
+Leave `runtime` out and Fibre picks: `standard` for most work, `vm` (a full virtual machine with its own kernel) when
+the sandbox needs one. Say what it needs and Fibre chooses:
 
 ```ts
 const vm = await Sandbox.create({ needs: ["docker"] });
 console.log(vm.runtime, vm.runtimeReason); // vm needs:docker
 ```
 
-## errors
+## Errors
 
 Every error is a `FibreError` with a stable `code`, the `requestId`, and a `docsUrl` that explains it. Catch the kind
 you care about:
@@ -88,7 +93,7 @@ try {
 Requests that failed to connect, or met a busy API, are tried again on their own (`maxRetries`, 2); creating a
 sandbox is safe to retry.
 
-## more than one key, or another address
+## More than one key, or another address
 
 ```ts
 import { Fibre, Sandbox } from "@fibre-dev/sdk";
@@ -97,8 +102,6 @@ const client = new Fibre({ apiKey: "…", baseUrl: "https://api.fibre.dev", time
 const sbx = await Sandbox.create({ size: "small" }, client);
 ```
 
-Node 20 and later, Bun and Deno. No dependencies.
-
-## license
+## License
 
 MIT
