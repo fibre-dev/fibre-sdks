@@ -1,7 +1,8 @@
 import { defaultClient, type Fibre } from "./client.js";
-import { Command } from "./command.js";
+import { Command, ndjson } from "./command.js";
 import { Files } from "./files.js";
 import { Snapshot } from "./snapshot.js";
+import { ConnectionError, TimeoutError } from "./errors.js";
 import type { BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, Need, Runtime, SandboxData, Size, SnapshotData } from "./types.js";
 
 export interface SandboxCreateOptions {
@@ -210,8 +211,27 @@ export class Sandbox {
    * not an error.
    */
   async run(cmd: CommandLine, o: RunOptions = {}): Promise<CommandResult> {
-    const command = await this.spawn(cmd, { cwd: o.cwd, env: o.env, secrets: o.secrets });
-    return command.wait({ timeout: o.timeout, signal: o.signal });
+    // one request: the command started and its output streamed in the same answer; an API without that answers with
+    // the command, and its output is then followed as for spawn(). The timeout counts from here.
+    const body = { command: argv(cmd), cwd: o.cwd, env: o.env, secrets: o.secrets };
+    const stop = o.timeout ? AbortSignal.timeout(o.timeout * 1000) : undefined;
+    const signal = stop && o.signal ? AbortSignal.any([stop, o.signal]) : (stop ?? o.signal);
+    let res: Response;
+    try {
+      res = await this.#client.fetch("POST", `/v1/sandboxes/${this.id}/commands`, { body, query: { follow: 1 }, timeout: 0, signal });
+    } catch (e) {
+      if (stop?.aborted) throw new TimeoutError(`the command did not start within ${o.timeout} s`, { code: "timeout" });
+      throw e;
+    }
+    if (!(res.headers.get("content-type") ?? "").includes("ndjson")) {
+      const data = (await res.json()) as CommandData;
+      return new Command(this.#client, this.id, data).wait({ timeout: o.timeout, signal, _stop: stop });
+    }
+    const lines = ndjson(res);
+    const first = await lines.next();
+    if (first.done) throw new ConnectionError("the connection closed before the command started", { code: "connection_failed" });
+    const { event: _, ...started } = first.value as unknown as CommandData & { event: string };
+    return new Command(this.#client, this.id, started as CommandData, lines).wait({ timeout: o.timeout, signal, _stop: stop });
   }
 
   /**

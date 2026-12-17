@@ -1,15 +1,16 @@
 from __future__ import annotations
 
 import builtins
+import json
 import time
 import uuid
 from datetime import datetime
-from typing import Any, cast, Iterator
+from typing import Any, cast, Generator, Iterator
 
 from . import _core
 from ._client import Fibre, default_client
 from ._types import BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, FileEntry, FileStat, Need, OutputChunk, Runtime, SandboxData, Size, SnapshotData
-from .errors import FibreTimeoutError
+from .errors import FibreConnectionError, FibreTimeoutError
 
 
 def _time(value: str) -> datetime:
@@ -190,7 +191,32 @@ class Sandbox:
         program and its arguments. No time limit unless you give ``timeout`` (seconds). A non-zero exit code is a
         result, not an error. ``secrets`` names stored secrets this command alone gets as environment variables.
         """
-        return self.spawn(cmd, cwd=cwd, env=env, secrets=secrets).wait(timeout=timeout)
+        # one request: the command started and its output streamed in the same answer; an API without that answers
+        # with the command, and its output is then followed as for spawn()
+        body = _core.spawn_body(cmd, cwd=cwd, env=env, secrets=secrets, keep=None, stdin=None, timeout_sec=None)
+        stream = self._start_and_follow(body, timeout)
+        first = next(stream, None)
+        if first is None:
+            raise FibreConnectionError("the connection closed before the command started", code="connection_failed")
+        if first.get("event") != "started":
+            stream.close()
+            return Command(self._client, self.id, cast(CommandData, first)).wait(timeout=timeout)
+        command = Command(self._client, self.id, cast(CommandData, {k: v for k, v in first.items() if k != "event"}))
+        command._opened = stream
+        return command.wait(timeout=timeout)
+
+    def _start_and_follow(self, body: dict[str, Any], timeout: float | None) -> Generator[dict[str, Any], None, None]:
+        """The lines of ``POST …/commands?follow=1``: the started line, then the output; or, from an API without it,
+        the command's JSON alone."""
+        path = _core.path("v1", "sandboxes", self.id, "commands")
+        with self._client.stream("POST", path, params={"follow": 1}, json=body, timeout=timeout or 0) as res:
+            if "ndjson" not in res.headers.get("content-type", ""):
+                yield json.loads(res.read())
+                return
+            lines = _core.Lines()
+            for piece in res.iter_bytes():
+                yield from lines.feed(piece)
+            yield from lines.end()
 
     def spawn(self, cmd: CommandLine, *, cwd: str | None = None, env: dict[str, str] | None = None, secrets: builtins.list[str] | None = None,
               keep: bool | None = None, stdin: bool | None = None, timeout_sec: int | None = None) -> Command:
@@ -252,6 +278,8 @@ class Command:
         self._data = data
         self.id: str = data["command_id"]
         self._base = _core.path("v1", "sandboxes", sandbox_id, "commands", self.id)
+        # the output stream of the request that started it (``run``), read before any follow of our own
+        self._opened: Generator[dict[str, Any], None, None] | None = None
 
     def __repr__(self) -> str:
         return f"<Command {self.id} {self.status}>"
@@ -291,6 +319,23 @@ class Command:
         connection drops, it picks up where it left off. ``chunk.data`` is text; ``chunk.raw`` the exact bytes.
         """
         out = _core.Output()
+        if self._opened is not None:
+            opened, self._opened = self._opened, None
+            try:
+                for line in opened:
+                    if (chunk := out.take(line)) is not None:
+                        yield chunk
+                    if _deadline and time.monotonic() > _deadline:
+                        raise FibreTimeoutError("deadline", code="timeout")
+                    if out.end:
+                        break
+            except FibreConnectionError:
+                pass  # the connection dropped: picked up below, from the offsets
+            finally:
+                opened.close()
+            if out.end:
+                self._data = {**self._data, "status": out.end["status"], "exit_code": out.end.get("exit_code")}
+                return
         for reconnects in range(6):
             params = _core.compact({"follow": 1 if follow else None, "stdout_offset": out.offsets["stdout"], "stderr_offset": out.offsets["stderr"]})
             limit = max(0.1, _deadline - time.monotonic()) if _deadline else (0 if follow else None)

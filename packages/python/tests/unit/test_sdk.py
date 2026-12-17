@@ -161,6 +161,39 @@ def test_run_starts_a_command_through_sh_c_and_collects_its_output() -> None:
     assert fake.calls[1].url.params["follow"] == "1"
 
 
+def test_run_is_one_request_when_the_api_streams_the_start() -> None:
+    fake = Fake([ndjson({"event": "started", **CMD}, {"stream": "stdout", "data": "hi\n", "offset": 0}, {"event": "end", "status": "exited", "exit_code": 0})])
+    r = Sandbox(fake.client(), SBX).run(["echo", "hi"])  # type: ignore[arg-type]
+    assert (r.exit_code, r.status, r.stdout) == (0, "exited", "hi\n")
+    assert len(fake.calls) == 1
+    assert (fake.calls[0].method, fake.calls[0].url.path, fake.calls[0].url.params["follow"]) == ("POST", "/v1/sandboxes/sbx-0123456789/commands", "1")
+    assert json.loads(fake.calls[0].content) == {"command": ["echo", "hi"]}
+
+
+def test_run_whose_streamed_start_closes_before_its_first_line_is_a_connection_error() -> None:
+    fake = Fake([b""])
+    with pytest.raises(FibreConnectionError) as e:
+        Sandbox(fake.client(), SBX).run("true")  # type: ignore[arg-type]
+    assert e.value.code == "connection_failed"
+
+
+def test_run_picks_up_from_its_offsets_when_the_streamed_start_drops_before_the_end() -> None:
+    fake = Fake([ndjson({"event": "started", **CMD}, {"stream": "stdout", "data": "one\n", "offset": 0}),
+                 ndjson({"stream": "stdout", "data": "one\ntwo\n", "offset": 0}, {"event": "end", "status": "exited", "exit_code": 0})])
+    r = Sandbox(fake.client(), SBX).run("x")  # type: ignore[arg-type]
+    assert (r.stdout, r.status) == ("one\ntwo\n", "exited")
+    assert (fake.calls[1].method, fake.calls[1].url.path, fake.calls[1].url.params["stdout_offset"]) == ("GET", "/v1/sandboxes/sbx-0123456789/commands/c1/logs", "4")
+
+
+async def test_async_run_is_one_request_when_the_api_streams_the_start() -> None:
+    fake = Fake([ndjson({"event": "started", **CMD}, {"stream": "stderr", "data": "e\n", "offset": 0}, {"event": "end", "status": "exited", "exit_code": 2})])
+    c = fake.async_client()
+    r = await AsyncSandbox(c, SBX).run("x")  # type: ignore[arg-type]
+    assert (r.exit_code, r.stderr) == (2, "e\n")
+    assert len(fake.calls) == 1 and fake.calls[0].url.params["follow"] == "1"
+    await c.close()
+
+
 def test_ndjson_is_split_correctly_wherever_the_pieces_break() -> None:
     raw = ndjson({"stream": "stdout", "data": "a", "offset": 0}, {"event": "end", "status": "exited", "exit_code": 0})
     for size in (1, 3, 7, len(raw)):

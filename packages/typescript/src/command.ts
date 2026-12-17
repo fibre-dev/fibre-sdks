@@ -18,13 +18,16 @@ export class Command {
   #data: CommandData;
   readonly #client: Fibre;
   readonly #base: string;
+  /** the output stream of the request that started it (`sandbox.run`), read before any follow of our own */
+  #opened: AsyncGenerator<CommandLogLine, void, undefined> | undefined;
 
   /** @internal */
-  constructor(client: Fibre, sandboxId: string, data: CommandData) {
+  constructor(client: Fibre, sandboxId: string, data: CommandData, opened?: AsyncGenerator<CommandLogLine, void, undefined>) {
     this.#client = client;
     this.#data = data;
     this.id = data.command_id;
     this.#base = `/v1/sandboxes/${sandboxId}/commands/${encodeURIComponent(data.command_id)}`;
+    this.#opened = opened;
   }
 
   /** `running`, then `exited` or `killed`; `detached` for a kept command; `lost` if the sandbox lost track of it. */
@@ -61,27 +64,49 @@ export class Command {
     // text decoded per stream, so a character split across two lines stays whole
     const text = { stdout: new TextDecoder(), stderr: new TextDecoder() };
     const follow = o.follow ?? true;
+    let ended = false;
+    // a line of the stream: its new bytes as a chunk, or the end (the status kept)
+    const take = (line: CommandLogLine): OutputChunk | undefined => {
+      if ("event" in line && line.event === "end") {
+        this.#data = { ...this.#data, status: line.status, exit_code: line.exit_code };
+        ended = true;
+        return undefined;
+      }
+      if (!("stream" in line)) return undefined;
+      // output that is not text arrives as base64; offsets count bytes
+      const bytes = line.encoding === "base64" ? fromBase64(line.data) : utf8.encode(line.data);
+      const skip = Math.max(0, offsets[line.stream] - line.offset);
+      offsets[line.stream] = Math.max(offsets[line.stream], line.offset + bytes.byteLength);
+      const raw = bytes.slice(skip);
+      return raw.byteLength ? { stream: line.stream, data: text[line.stream].decode(raw, { stream: true }), raw } : undefined;
+    };
+    const opened = this.#opened;
+    this.#opened = undefined;
+    if (opened) {
+      try {
+        for await (const line of opened) {
+          const chunk = take(line);
+          if (chunk) yield chunk;
+          if (ended) break;
+        }
+      } catch (e) {
+        if (o.signal?.aborted) throw e;
+        // the connection dropped: picked up below, from the offsets
+      } finally {
+        await opened.return(undefined);
+      }
+      if (ended) return;
+    }
     for (let reconnects = 0; ; reconnects++) {
       const res = await this.#client.fetch("GET", `${this.#base}/logs`, {
         query: { follow: follow ? 1 : undefined, stdout_offset: offsets.stdout, stderr_offset: offsets.stderr },
         timeout: follow ? 0 : undefined,
         signal: o.signal,
       });
-      let ended = false;
       for await (const line of ndjson(res)) {
-        if ("event" in line && line.event === "end") {
-          this.#data = { ...this.#data, status: line.status, exit_code: line.exit_code };
-          ended = true;
-          break;
-        }
-        if ("stream" in line) {
-          // output that is not text arrives as base64; offsets count bytes
-          const bytes = line.encoding === "base64" ? fromBase64(line.data) : utf8.encode(line.data);
-          const skip = Math.max(0, offsets[line.stream] - line.offset);
-          offsets[line.stream] = Math.max(offsets[line.stream], line.offset + bytes.byteLength);
-          const raw = bytes.slice(skip);
-          if (raw.byteLength) yield { stream: line.stream, data: text[line.stream].decode(raw, { stream: true }), raw };
-        }
+        const chunk = take(line);
+        if (chunk) yield chunk;
+        if (ended) break;
       }
       if (ended || !follow) return;
       // the stream closed before the end: the command may be over, or the connection dropped
@@ -94,11 +119,11 @@ export class Command {
    * Wait for the command to end and return its result with all of its output. With `timeout` (seconds), a command
    * still running is stopped and a `TimeoutError` thrown. A kept command returns at once.
    */
-  async wait(o: { timeout?: number; signal?: AbortSignal } = {}): Promise<CommandResult> {
+  async wait(o: { timeout?: number; signal?: AbortSignal; /** @internal the timeout's own signal, already in `signal` (`sandbox.run`) */ _stop?: AbortSignal } = {}): Promise<CommandResult> {
     if (this.status === "detached") return { exitCode: null, status: "detached", stdout: "", stderr: "" };
     const out = { stdout: "", stderr: "" };
-    const stop = o.timeout ? AbortSignal.timeout(o.timeout * 1000) : undefined;
-    const signal = stop && o.signal ? AbortSignal.any([stop, o.signal]) : (stop ?? o.signal);
+    const stop = o._stop ?? (o.timeout ? AbortSignal.timeout(o.timeout * 1000) : undefined);
+    const signal = o._stop ? o.signal : stop && o.signal ? AbortSignal.any([stop, o.signal]) : (stop ?? o.signal);
     try {
       for await (const chunk of this.output({ signal })) out[chunk.stream] += chunk.data;
     } catch (e) {
@@ -129,8 +154,8 @@ export class Command {
   }
 }
 
-/** The lines of an NDJSON answer, parsed. */
-async function* ndjson(res: Response): AsyncGenerator<CommandLogLine, void, undefined> {
+/** The lines of an NDJSON answer, parsed. @internal */
+export async function* ndjson(res: Response): AsyncGenerator<CommandLogLine, void, undefined> {
   if (!res.body) return;
   const decoder = new TextDecoder();
   let buf = "";

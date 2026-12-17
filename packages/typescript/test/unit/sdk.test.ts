@@ -117,6 +117,36 @@ describe("commands", () => {
     expect(f.calls[1].url.searchParams.get("follow")).toBe("1");
   });
 
+  it("run is one request when the API streams the start: the started line, the output, the end", async () => {
+    const f = fake([
+      { status: 201, chunks: [JSON.stringify({ event: "started", ...CMD }) + "\n", '{"stream":"stdout","data":"hi\\n","offset":0}\n{"event":"end","exit_code":0,"status":"exited"}\n'] },
+    ]);
+    const sbx = new (Sandbox as any)(f.client(), SBX) as Sandbox;
+    const r = await sbx.run("echo hi");
+    expect(r).toEqual({ exitCode: 0, status: "exited", stdout: "hi\n", stderr: "" });
+    expect(f.calls).toHaveLength(1);
+    expect(f.calls[0].method).toBe("POST");
+    expect(f.calls[0].url.searchParams.get("follow")).toBe("1");
+  });
+
+  it("a streamed start that drops picks up with the logs at its offsets", async () => {
+    const f = fake([
+      { status: 201, chunks: [JSON.stringify({ event: "started", ...CMD }) + "\n", '{"stream":"stdout","data":"abcd","offset":0}\n'] },
+      { chunks: ['{"stream":"stdout","data":"ef","offset":4}\n{"event":"end","exit_code":0,"status":"exited"}\n'] },
+    ]);
+    const sbx = new (Sandbox as any)(f.client(), SBX) as Sandbox;
+    const r = await sbx.run(["cat", "x"]);
+    expect(r.stdout).toBe("abcdef");
+    expect(f.calls[1].url.pathname).toBe("/v1/sandboxes/sbx-0123456789/commands/c1/logs");
+    expect(f.calls[1].url.searchParams.get("stdout_offset")).toBe("4");
+  });
+
+  it("a streamed start that closes before its first line is a connection error", async () => {
+    const f = fake([{ status: 201, chunks: [] }]);
+    const sbx = new (Sandbox as any)(f.client(), SBX) as Sandbox;
+    await expect(sbx.run("true")).rejects.toMatchObject({ code: "connection_failed" });
+  });
+
   it("output picks up where it left off when the stream drops before the end", async () => {
     const f = fake([
       { status: 201, json: CMD },
