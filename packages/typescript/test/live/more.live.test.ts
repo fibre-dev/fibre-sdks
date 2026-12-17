@@ -31,8 +31,8 @@ describe.skipIf(!live)("snapshots, browser and desktop against a real API", { ti
       const snap = await src.snapshot({ name });
       expect(snap.name).toBe(name);
       expect(snap.from).toBe(src.id);
-      expect(snap.sizeBytes).toBeGreaterThan(0);
-      expect(snap.monthlyCostUsd).toBeCloseTo((snap.sizeBytes! / 1e9) * 0.1, 4);
+      // answered once taken: copies start from it at once, while it is stored
+      expect(snap.status).toBe("uploading");
       expect((await Snapshot.list()).some((t) => t.name === name)).toBe(true);
 
       const copy = await Sandbox.create({ snapshot: name, labels, lifetime: 900 });
@@ -40,6 +40,11 @@ describe.skipIf(!live)("snapshots, browser and desktop against a real API", { ti
       expect(await copy.files.read("/work/marker.txt")).toBe(RUN);
       expect((await copy.run(`kill -0 ${pid} && echo running`)).stdout).toBe("running\n");
       expect((await src.run("echo still here")).stdout).toBe("still here\n");
+      // then stored, with its size and price
+      for (let i = 0; i < 240 && (await snap.refresh()).status === "uploading"; i++) await new Promise((r) => setTimeout(r, 500));
+      expect(snap.status).toBe("ready");
+      expect(snap.sizeBytes).toBeGreaterThan(0);
+      expect(snap.monthlyCostUsd).toBeCloseTo((snap.sizeBytes! / 1e9) * 0.1, 4);
 
       await copy.delete();
       await src.delete();

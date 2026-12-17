@@ -30,6 +30,17 @@ export class Snapshot {
     return snapshots.map((s) => new Snapshot(client, s));
   }
 
+  /**
+   * `uploading` once taken: sandboxes can start from it at once while it is being stored; then `ready`, or `failed`
+   * (see `error`).
+   */
+  get status(): SnapshotData["status"] {
+    return this.#data.status;
+  }
+  /** Why, when `failed`. */
+  get error(): string | undefined {
+    return this.#data.error;
+  }
   /** The sandbox it was taken from. */
   get from(): string | null {
     return this.#data.from;
@@ -37,7 +48,7 @@ export class Snapshot {
   get createdAt(): Date {
     return new Date(this.#data.created_at);
   }
-  /** How much it stores, in bytes: files, memory and running programs. */
+  /** How much it stores, in bytes: files, memory and running programs; `null` until it is `ready`. */
   get sizeBytes(): number | null {
     return this.#data.size_bytes;
   }
@@ -47,6 +58,12 @@ export class Snapshot {
   }
   get data(): SnapshotData {
     return this.#data;
+  }
+
+  /** Read it again: its status, and its size once stored. */
+  async refresh(): Promise<this> {
+    this.#data = await this.#client.json<SnapshotData>("GET", `/v1/snapshots/${encodeURIComponent(this.name)}`);
+    return this;
   }
 
   /** Delete it. Refused while sandboxes created from it still exist. */

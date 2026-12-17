@@ -469,6 +469,17 @@ class AsyncSnapshot:
         return f"<AsyncSnapshot {self.name}>"
 
     @property
+    def status(self) -> str:
+        """``uploading`` once taken: sandboxes can start from it at once while it is being stored; then ``ready``, or
+        ``failed`` (see ``error``)."""
+        return self._data["status"]
+
+    @property
+    def error(self) -> str | None:
+        """Why, when ``failed``."""
+        return self._data.get("error")
+
+    @property
     def source(self) -> str | None:
         """The sandbox it was taken from."""
         return self._data["from"]
@@ -479,7 +490,7 @@ class AsyncSnapshot:
 
     @property
     def size_bytes(self) -> int | None:
-        """How much it stores, in bytes: files, memory and running programs."""
+        """How much it stores, in bytes: files, memory and running programs; ``None`` until it is ``ready``."""
         return self._data["size_bytes"]
 
     @property
@@ -490,6 +501,11 @@ class AsyncSnapshot:
     @property
     def data(self) -> SnapshotData:
         return self._data
+
+    async def refresh(self) -> AsyncSnapshot:
+        """Read it again: its status, and its size once stored."""
+        self._data = await self._client.json("GET", _core.path("v1", "snapshots", self.name))
+        return self
 
     async def delete(self) -> None:
         """Delete it. Refused while sandboxes created from it still exist."""

@@ -51,8 +51,8 @@ def test_a_snapshot_starts_copies_with_the_source_s_files_memory_and_running_pro
     snap = src.snapshot(name=name)
     assert snap.name == name
     assert snap.source == src.id
-    assert snap.size_bytes and snap.size_bytes > 0
-    assert snap.monthly_cost_usd == pytest.approx(snap.size_bytes / 1e9 * 0.1, abs=1e-4)
+    # answered once taken: copies start from it at once, while it is stored
+    assert snap.status == "uploading"
     assert any(t.name == name for t in Snapshot.list())
 
     copy = Sandbox.create(snapshot=name, labels=LABELS, lifetime=900)
@@ -60,6 +60,14 @@ def test_a_snapshot_starts_copies_with_the_source_s_files_memory_and_running_pro
     assert copy.files.read("/work/marker.txt") == RUN
     assert copy.run(f"kill -0 {pid} && echo running").stdout == "running\n"
     assert src.run("echo still here").stdout == "still here\n"
+    # then stored, with its size and price
+    for _ in range(240):
+        if snap.refresh().status != "uploading":
+            break
+        time.sleep(0.5)
+    assert snap.status == "ready"
+    assert snap.size_bytes and snap.size_bytes > 0
+    assert snap.monthly_cost_usd == pytest.approx(snap.size_bytes / 1e9 * 0.1, abs=1e-4)
 
     copy.delete()
     src.delete()
@@ -119,7 +127,7 @@ async def test_async_snapshots_take_list_copy_and_delete() -> None:
     async with await AsyncSandbox.create(labels=LABELS, lifetime=900) as src:
         await src.files.write("/work/marker.txt", RUN)
         tpl = await src.snapshot(name=name)
-        assert tpl.name == name and tpl.size_bytes
+        assert tpl.name == name and tpl.status == "uploading"
         assert name in [t.name for t in await AsyncSnapshot.list()]
         async with await AsyncSandbox.create(snapshot=name, labels=LABELS, lifetime=600) as copy:
             assert await copy.files.read("/work/marker.txt") == RUN

@@ -82,6 +82,7 @@ class Error(TypedDict):
         'snapshot_in_use',
         'snapshot_failed',
         'snapshot_timeout',
+        'snapshot_not_stored',
         'image_required',
         'image_not_owned',
         'keep_unavailable',
@@ -186,6 +187,8 @@ Snapshot = TypedDict(
     'Snapshot',
     {
         'name': str,
+        'status': Literal['uploading', 'ready', 'failed'],
+        'error': NotRequired[str],
         'from': str | None,
         'image': str | None,
         'cpu_cores': float,

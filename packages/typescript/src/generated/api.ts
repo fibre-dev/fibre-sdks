@@ -68,7 +68,7 @@ export interface paths {
         /** Commands of the current awake period */
         get: operations["getV1SandboxesNameCommands"];
         put?: never;
-        /** Start a long-running command */
+        /** Start a long-running command (follow=1: its output streamed in this answer, NDJSON) */
         post: operations["postV1SandboxesNameCommands"];
         delete?: never;
         options?: never;
@@ -293,7 +293,7 @@ export interface paths {
         /** List snapshots */
         get: operations["getV1Snapshots"];
         put?: never;
-        /** Take a snapshot of a running sandbox: its files, memory and running programs (it keeps running) */
+        /** Take a snapshot of a running sandbox: its files, memory and running programs (it keeps running). Answers once taken, `uploading` while it is stored; sandboxes can start from it at once */
         post: operations["postV1Snapshots"];
         delete?: never;
         options?: never;
@@ -692,7 +692,7 @@ export interface components {
              * @description Stable: programs branch on it
              * @enum {string}
              */
-            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "sandbox_not_found" | "service_not_found" | "exec_timeout" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "sandbox_unreachable" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
+            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "sandbox_not_found" | "service_not_found" | "exec_timeout" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "sandbox_unreachable" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "snapshot_not_stored" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
             /** @description As in the X-Request-Id header */
             request_id: string;
             /** Format: uri */
@@ -794,12 +794,19 @@ export interface components {
         };
         Snapshot: {
             name: string;
+            /**
+             * @description `uploading` once taken: sandboxes can start from it at once while it is being stored; then `ready`, or `failed`
+             * @enum {string}
+             */
+            status: "uploading" | "ready" | "failed";
+            /** @description Why, when `failed` */
+            error?: string;
             from: string | null;
             image: string | null;
             cpu_cores: number;
             memory_mb: number;
             exposed_port: number | null;
-            /** @description Stored size: files, memory and running programs */
+            /** @description Stored size: files, memory and running programs; null until `ready` */
             size_bytes: number | null;
             /** @description What its size costs a month at the storage price; the account's included storage is not split per snapshot */
             monthly_cost_usd: number | null;
@@ -1393,7 +1400,10 @@ export interface operations {
     };
     postV1SandboxesNameCommands: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 1 to answer with the output stream: a first line {"event":"started", …the command}, then the lines of …/logs?follow=1 */
+                follow?: string;
+            };
             header?: never;
             path: {
                 name: string;
@@ -2097,12 +2107,19 @@ export interface operations {
                     "application/json": {
                         snapshots: ({
                             name: string;
+                            /**
+                             * @description `uploading` once taken: sandboxes can start from it at once while it is being stored; then `ready`, or `failed`
+                             * @enum {string}
+                             */
+                            status: "uploading" | "ready" | "failed";
+                            /** @description Why, when `failed` */
+                            error?: string;
                             from: string | null;
                             image: string | null;
                             cpu_cores: number;
                             memory_mb: number;
                             exposed_port: number | null;
-                            /** @description Stored size: files, memory and running programs */
+                            /** @description Stored size: files, memory and running programs; null until `ready` */
                             size_bytes: number | null;
                             /** @description What its size costs a month at the storage price; the account's included storage is not split per snapshot */
                             monthly_cost_usd: number | null;
@@ -2151,12 +2168,19 @@ export interface operations {
                 content: {
                     "application/json": {
                         name: string;
+                        /**
+                         * @description `uploading` once taken: sandboxes can start from it at once while it is being stored; then `ready`, or `failed`
+                         * @enum {string}
+                         */
+                        status: "uploading" | "ready" | "failed";
+                        /** @description Why, when `failed` */
+                        error?: string;
                         from: string | null;
                         image: string | null;
                         cpu_cores: number;
                         memory_mb: number;
                         exposed_port: number | null;
-                        /** @description Stored size: files, memory and running programs */
+                        /** @description Stored size: files, memory and running programs; null until `ready` */
                         size_bytes: number | null;
                         /** @description What its size costs a month at the storage price; the account's included storage is not split per snapshot */
                         monthly_cost_usd: number | null;
@@ -2197,12 +2221,19 @@ export interface operations {
                 content: {
                     "application/json": {
                         name: string;
+                        /**
+                         * @description `uploading` once taken: sandboxes can start from it at once while it is being stored; then `ready`, or `failed`
+                         * @enum {string}
+                         */
+                        status: "uploading" | "ready" | "failed";
+                        /** @description Why, when `failed` */
+                        error?: string;
                         from: string | null;
                         image: string | null;
                         cpu_cores: number;
                         memory_mb: number;
                         exposed_port: number | null;
-                        /** @description Stored size: files, memory and running programs */
+                        /** @description Stored size: files, memory and running programs; null until `ready` */
                         size_bytes: number | null;
                         /** @description What its size costs a month at the storage price; the account's included storage is not split per snapshot */
                         monthly_cost_usd: number | null;
