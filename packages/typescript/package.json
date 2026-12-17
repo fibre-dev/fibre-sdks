@@ -1,6 +1,6 @@
 {
   "name": "@fibre-dev/sdk",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "TypeScript SDK for Fibre: sandboxes for agents that sleep with their memory and wake on the next call",
   "type": "module",
   "main": "./dist/index.cjs",
