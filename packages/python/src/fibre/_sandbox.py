@@ -319,6 +319,8 @@ class Command:
         connection drops, it picks up where it left off. ``chunk.data`` is text; ``chunk.raw`` the exact bytes.
         """
         out = _core.Output()
+        # each stream is read to its close, the end line included: an answer closed unread drops its connection, and
+        # the next request pays a new one (~2-3 round trips)
         if self._opened is not None:
             opened, self._opened = self._opened, None
             try:
@@ -327,8 +329,6 @@ class Command:
                         yield chunk
                     if _deadline and time.monotonic() > _deadline:
                         raise FibreTimeoutError("deadline", code="timeout")
-                    if out.end:
-                        break
             except FibreConnectionError:
                 pass  # the connection dropped: picked up below, from the offsets
             finally:
@@ -347,8 +347,6 @@ class Command:
                             yield chunk
                         if _deadline and time.monotonic() > _deadline:
                             raise FibreTimeoutError("deadline", code="timeout")
-                    if out.end:
-                        break
                 if not out.end:
                     for line in lines.end():
                         if (chunk := out.take(line)) is not None:

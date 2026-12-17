@@ -80,6 +80,8 @@ export class Command {
       const raw = bytes.slice(skip);
       return raw.byteLength ? { stream: line.stream, data: text[line.stream].decode(raw, { stream: true }), raw } : undefined;
     };
+    // each stream is read to its close, the end line included: an answer closed unread drops its connection, and the
+    // next request pays a new one (~2-3 round trips)
     const opened = this.#opened;
     this.#opened = undefined;
     if (opened) {
@@ -87,7 +89,6 @@ export class Command {
         for await (const line of opened) {
           const chunk = take(line);
           if (chunk) yield chunk;
-          if (ended) break;
         }
       } catch (e) {
         if (o.signal?.aborted) throw e;
@@ -106,7 +107,6 @@ export class Command {
       for await (const line of ndjson(res)) {
         const chunk = take(line);
         if (chunk) yield chunk;
-        if (ended) break;
       }
       if (ended || !follow) return;
       // the stream closed before the end: the command may be over, or the connection dropped
