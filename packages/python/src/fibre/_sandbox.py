@@ -60,8 +60,8 @@ class Sandbox:
 
         :param image: the image to run; Fibre's default image (a shell, Python, Node, git and a browser) unless given.
         :param size: ``xsmall``, ``small``, ``medium``, ``large`` or ``xlarge``; ``small`` if left out.
-        :param runtime: ``standard`` for most work, ``vm`` for a full virtual machine with its own kernel; Fibre picks
-            unless given.
+        :param runtime: ``standard`` for most work, ``vm`` for a full virtual machine with its own kernel — also the
+            fastest for package installs, builds and test suites; Fibre picks unless given.
         :param needs: what it needs: ``docker``, ``fuse``, ``cgroups``, ``loop``, ``iptables`` (these call for
             ``vm``), ``browser``, ``desktop``.
         :param init: ``systemd`` as the first process (``vm`` only).

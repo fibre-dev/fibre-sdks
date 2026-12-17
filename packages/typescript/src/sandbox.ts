@@ -10,7 +10,10 @@ export interface SandboxCreateOptions {
   image?: string;
   /** xsmall, small, medium, large or xlarge; small if left out. */
   size?: Size;
-  /** `standard` for most work, `vm` for a full virtual machine with its own kernel. Left out, fibre picks. */
+  /**
+   * `standard` for most work, `vm` for a full virtual machine with its own kernel — also the fastest for package
+   * installs, builds and test suites. Left out, Fibre picks.
+   */
   runtime?: Runtime;
   /** What the sandbox needs: `docker`, `fuse`, `cgroups`, `loop`, `iptables` (these call for `vm`), `browser`, `desktop`. */
   needs?: Need[];
