@@ -151,6 +151,18 @@ def test_create_sends_the_options_in_the_api_s_names() -> None:
                                                  "lifetime_sec": 600, "exposed_port": 3000, "ready": "process"}
 
 
+def test_published_ports_are_sent_on_create_and_update_and_read_back() -> None:
+    urls = {"3000": "https://sbx-0123456789-3000--o.fibre.run"}
+    fake = Fake([{**SBX, "public_ports": [3000], "port_urls": urls}, {**SBX, "public_ports": [], "port_urls": {}}])
+    sbx = Sandbox.create(public_ports=[3000], client=fake.client())
+    assert json.loads(fake.calls[0].content) == {"public_ports": [3000]}
+    assert (sbx.public_ports, sbx.port_url(3000), sbx.port_url(5173)) == ([3000], urls["3000"], None)
+    sbx.update(public_ports=[])
+    assert (fake.calls[1].method, json.loads(fake.calls[1].content)) == ("PATCH", {"public_ports": []})
+    assert sbx.public_ports == []
+    assert Sandbox(fake.client(), SBX).public_ports == []  # type: ignore[arg-type]
+
+
 def test_run_starts_a_command_through_sh_c_and_collects_its_output() -> None:
     fake = Fake([CMD, ndjson({"stream": "stdout", "data": "hel", "offset": 0}, {"stream": "stderr", "data": "oops\n", "offset": 0},
                             {"stream": "stdout", "data": "lo\n", "offset": 3}, {"event": "end", "status": "exited", "exit_code": 3})])

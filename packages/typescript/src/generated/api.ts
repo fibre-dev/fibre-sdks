@@ -37,7 +37,7 @@ export interface paths {
         delete: operations["deleteV1SandboxesId"];
         options?: never;
         head?: never;
-        /** Set or remove the lifetime (from now), change the idle timeout or the labels */
+        /** Set or remove the lifetime (from now), change the idle timeout, the labels or the published ports */
         patch: operations["patchV1SandboxesId"];
         trace?: never;
     };
@@ -349,6 +349,58 @@ export interface paths {
         post?: never;
         /** Revoke an API key */
         delete: operations["deleteV1AuthApiKeysId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ssh-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List your SSH keys */
+        get: operations["getV1SshKeys"];
+        put?: never;
+        /** Add a public SSH key, for ssh into your sandboxes */
+        post: operations["postV1SshKeys"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ssh-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an SSH key */
+        delete: operations["deleteV1SshKeysId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ssh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where ssh connects, and the host key to expect */
+        get: operations["getV1Ssh"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -692,7 +744,7 @@ export interface components {
              * @description Stable: programs branch on it
              * @enum {string}
              */
-            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "sandbox_not_found" | "service_not_found" | "exec_timeout" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "sandbox_unreachable" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "snapshot_not_stored" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
+            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "invalid_grant" | "invalid_ssh_key" | "ssh_key_exists" | "ssh_key_limit" | "ssh_key_not_found" | "sandbox_not_found" | "service_not_found" | "exec_timeout" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "sandbox_unreachable" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "snapshot_not_stored" | "snapshots_uploading" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
             /** @description As in the X-Request-Id header */
             request_id: string;
             /** Format: uri */
@@ -730,6 +782,12 @@ export interface components {
             hostname: string;
             /** Format: uri */
             url: string;
+            /** @description Ports besides the exposed one that have their own public address (port_urls) */
+            public_ports: number[];
+            /** @description The public address of each port in public_ports, by port */
+            port_urls: {
+                [key: string]: string;
+            };
         } & {
             [key: string]: unknown;
         };
@@ -900,12 +958,10 @@ export interface components {
                     per_month: number;
                     /** @description Sandboxes kept, awake or asleep */
                     sandboxes: number;
-                    wakes_per_day: number;
                 } & {
                     [key: string]: unknown;
                 };
             };
-            paid_wake: number;
             storage: {
                 included_gb: number;
                 per_gb_month: number;
@@ -1001,6 +1057,12 @@ export interface operations {
                             hostname: string;
                             /** Format: uri */
                             url: string;
+                            /** @description Ports besides the exposed one that have their own public address (port_urls) */
+                            public_ports: number[];
+                            /** @description The public address of each port in public_ports, by port */
+                            port_urls: {
+                                [key: string]: string;
+                            };
                         } & {
                             [key: string]: unknown;
                         })[];
@@ -1041,6 +1103,7 @@ export interface operations {
                     };
                     entrypoint?: string[];
                     exposed_port?: number;
+                    public_ports?: number[];
                     lifetime_sec?: number;
                     idle_timeout_sec?: number;
                     snapshot?: string;
@@ -1099,6 +1162,12 @@ export interface operations {
                         hostname: string;
                         /** Format: uri */
                         url: string;
+                        /** @description Ports besides the exposed one that have their own public address (port_urls) */
+                        public_ports: number[];
+                        /** @description The public address of each port in public_ports, by port */
+                        port_urls: {
+                            [key: string]: string;
+                        };
                         /** @description requested | snapshot | database | init:<init> | needs:<need> | default */
                         runtime_reason: string;
                         snapshot?: string;
@@ -1179,6 +1248,12 @@ export interface operations {
                         hostname: string;
                         /** Format: uri */
                         url: string;
+                        /** @description Ports besides the exposed one that have their own public address (port_urls) */
+                        public_ports: number[];
+                        /** @description The public address of each port in public_ports, by port */
+                        port_urls: {
+                            [key: string]: string;
+                        };
                     } & {
                         [key: string]: unknown;
                     };
@@ -1249,6 +1324,7 @@ export interface operations {
                     labels?: {
                         [key: string]: string;
                     };
+                    public_ports?: number[];
                 };
             };
         };
@@ -1289,6 +1365,12 @@ export interface operations {
                         hostname: string;
                         /** Format: uri */
                         url: string;
+                        /** @description Ports besides the exposed one that have their own public address (port_urls) */
+                        public_ports: number[];
+                        /** @description The public address of each port in public_ports, by port */
+                        port_urls: {
+                            [key: string]: string;
+                        };
                     } & {
                         [key: string]: unknown;
                     };
@@ -2423,6 +2505,167 @@ export interface operations {
             };
         };
     };
+    getV1SshKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ssh_keys: ({
+                            id: string;
+                            name: string;
+                            fingerprint: string;
+                            key_type: string;
+                            created_at: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postV1SshKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    public_key: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ssh_key: {
+                            id: string;
+                            name: string;
+                            fingerprint: string;
+                            key_type: string;
+                            created_at: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteV1SshKeysId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        deleted: true;
+                        id: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getV1Ssh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        host: string;
+                        port: number;
+                        host_key: string | null;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getV1Secrets: {
         parameters: {
             query?: never;
@@ -3312,12 +3555,10 @@ export interface operations {
                                 per_month: number;
                                 /** @description Sandboxes kept, awake or asleep */
                                 sandboxes: number;
-                                wakes_per_day: number;
                             } & {
                                 [key: string]: unknown;
                             };
                         };
-                        paid_wake: number;
                         storage: {
                             included_gb: number;
                             per_gb_month: number;

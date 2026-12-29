@@ -51,6 +51,7 @@ class AsyncSandbox:
         idle_timeout: int | None = None,
         lifetime: int | None = None,
         exposed_port: int | None = None,
+        public_ports: builtins.list[int] | None = None,
         snapshot: str | None = None,
         network: dict[str, Any] | None = None,
         entrypoint: list[str] | None = None,
@@ -77,6 +78,8 @@ class AsyncSandbox:
         :param lifetime: seconds before it is deleted automatically, 60 up to 10 years; left out, it is kept until you
             delete it. Change or remove it later with ``update()``.
         :param exposed_port: the port its ``url`` serves.
+        :param public_ports: other ports, up to 10, each with its own public address (``port_url(port)``), such as
+            ``[3000, 5173]``. A program that listens only on ``localhost`` is reachable too.
         :param snapshot: start from a snapshot: a sandbox saved with its memory, already running where it was.
         :param network: which sites it may reach: ``{"block": True}``, or ``{"allow": ["example.com", …]}``.
         :param entrypoint: the command its image runs, instead of the image's own.
@@ -87,7 +90,7 @@ class AsyncSandbox:
         """
         c = client or default_async_client()
         body = _core.create_body(image=image, size=size, runtime=runtime, needs=needs, init=init, env=env, secrets=secrets, labels=labels, idle_timeout=idle_timeout,
-                                 lifetime=lifetime, exposed_port=exposed_port, snapshot=snapshot, network=network, entrypoint=entrypoint, ready=ready)
+                                 lifetime=lifetime, exposed_port=exposed_port, public_ports=public_ports, snapshot=snapshot, network=network, entrypoint=entrypoint, ready=ready)
         # the same key on a retry returns the first sandbox instead of making a second one. A 503 is not retried: it can
         # be a start that failed for good (a port that never opened), not a busy platform
         data = await c.json("POST", "/v1/sandboxes", json=body, headers={"idempotency-key": str(uuid.uuid4())}, retry="transient", timeout=timeout)
@@ -145,6 +148,15 @@ class AsyncSandbox:
         return self._data["hostname"]
 
     @property
+    def public_ports(self) -> builtins.list[int]:
+        """The ports besides the exposed one that have their own public address."""
+        return self._data.get("public_ports") or []
+
+    def port_url(self, port: int) -> str | None:
+        """The public https address of a port in ``public_ports``; ``None`` for a port not published (``update(public_ports=…)``)."""
+        return (self._data.get("port_urls") or {}).get(str(port))
+
+    @property
     def labels(self) -> dict[str, str]:
         return self._data["labels"]
 
@@ -174,10 +186,11 @@ class AsyncSandbox:
         self._data = {**self._data, **await self._client.json("GET", _core.path("v1", "sandboxes", self.id))}
         return self
 
-    async def update(self, *, lifetime: int | None = _core.UNSET, idle_timeout: int | None = None, labels: dict[str, str] | None = None) -> AsyncSandbox:
+    async def update(self, *, lifetime: int | None = _core.UNSET, idle_timeout: int | None = None, labels: dict[str, str] | None = None,
+               public_ports: builtins.list[int] | None = None) -> AsyncSandbox:
         """Set a new lifetime (seconds, counted from now) or remove it (``None``: kept until you delete it), change its
-        idle timeout or its labels."""
-        body = _core.compact({"idle_timeout_sec": idle_timeout, "labels": labels})
+        idle timeout, its labels or its published ports (the whole list: ``[]`` takes every one down)."""
+        body = _core.compact({"idle_timeout_sec": idle_timeout, "labels": labels, "public_ports": list(public_ports) if public_ports is not None else None})
         if lifetime is not _core.UNSET:
             body["lifetime_sec"] = lifetime
         self._data = {**self._data, **await self._client.json("PATCH", _core.path("v1", "sandboxes", self.id), json=body)}

@@ -36,6 +36,9 @@ export interface SandboxCreateOptions {
   lifetime?: number;
   /** The port its `url` serves. */
   exposedPort?: number;
+  /** Other ports, up to 10, each with its own public address (`portUrl(port)`), such as `[3000, 5173]`. A program
+   * that listens only on `localhost` is reachable too. */
+  publicPorts?: number[];
   /** Start from a snapshot: a sandbox saved with its memory, already running where it was. */
   snapshot?: string;
   /** Which sites it may reach: `{ block: true }`, or `{ allow: ["example.com", …] }`. */
@@ -118,6 +121,7 @@ export class Sandbox {
       idle_timeout_sec: o.idleTimeout,
       lifetime_sec: o.lifetime,
       exposed_port: o.exposedPort,
+      public_ports: o.publicPorts,
       snapshot: o.snapshot,
       network: o.network,
       entrypoint: o.entrypoint,
@@ -169,6 +173,14 @@ export class Sandbox {
   get hostname(): string {
     return this.#data.hostname;
   }
+  /** The ports besides the exposed one that have their own public address. */
+  get publicPorts(): number[] {
+    return this.#data.public_ports ?? [];
+  }
+  /** The public https address of a port in `publicPorts`; `undefined` for a port not published (`update({ publicPorts })`). */
+  portUrl(port: number): string | undefined {
+    return this.#data.port_urls?.[String(port)];
+  }
   get labels(): Record<string, string> {
     return this.#data.labels;
   }
@@ -196,9 +208,9 @@ export class Sandbox {
   }
 
   /** Set a new lifetime (seconds, counted from now) or remove it (`null`: kept until you delete it), change its idle
-   * timeout or its labels. */
-  async update(o: { lifetime?: number | null; idleTimeout?: number; labels?: Record<string, string> }): Promise<this> {
-    const body = { lifetime_sec: o.lifetime, idle_timeout_sec: o.idleTimeout, labels: o.labels };
+   * timeout, its labels or its published ports (the whole list: `[]` takes every one down). */
+  async update(o: { lifetime?: number | null; idleTimeout?: number; labels?: Record<string, string>; publicPorts?: number[] }): Promise<this> {
+    const body = { lifetime_sec: o.lifetime, idle_timeout_sec: o.idleTimeout, labels: o.labels, public_ports: o.publicPorts };
     this.#data = { ...this.#data, ...(await this.#client.json<SandboxData>("PATCH", `/v1/sandboxes/${this.id}`, { body })) };
     return this;
   }

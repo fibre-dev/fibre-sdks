@@ -35,6 +35,11 @@ class Error(TypedDict):
         'unknown_scope',
         'api_key_not_found',
         'key_resource_not_found',
+        'invalid_grant',
+        'invalid_ssh_key',
+        'ssh_key_exists',
+        'ssh_key_limit',
+        'ssh_key_not_found',
         'sandbox_not_found',
         'service_not_found',
         'exec_timeout',
@@ -83,6 +88,7 @@ class Error(TypedDict):
         'snapshot_failed',
         'snapshot_timeout',
         'snapshot_not_stored',
+        'snapshots_uploading',
         'image_required',
         'image_not_owned',
         'keep_unavailable',
@@ -133,6 +139,8 @@ class Sandbox(TypedDict):
     secrets: list[str]
     hostname: str
     url: str
+    public_ports: list[int]
+    port_urls: dict[str, str]
 
 
 class Command(TypedDict):
@@ -284,7 +292,6 @@ class Sizes(TypedDict):
 class Plans(TypedDict):
     per_month: float
     sandboxes: int
-    wakes_per_day: int
 
 
 class Storage1(TypedDict):
@@ -296,7 +303,6 @@ class Pricing(TypedDict):
     billing: str
     sizes: dict[str, Sizes]
     plans: dict[str, Plans]
-    paid_wake: float
     storage: Storage1
 
 

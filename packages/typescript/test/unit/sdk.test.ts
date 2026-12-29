@@ -195,6 +195,21 @@ describe("commands", () => {
 });
 
 describe("sandboxes and files", () => {
+  it("published ports: sent on create and update, their addresses read back", async () => {
+    const urls = { "3000": "https://sbx-0123456789-3000--o.fibre.run" };
+    const f = fake([{ status: 201, json: { ...SBX, public_ports: [3000], port_urls: urls } }, { json: { ...SBX, public_ports: [], port_urls: {} } }]);
+    const sbx = await Sandbox.create({ publicPorts: [3000] }, f.client());
+    expect(JSON.parse(f.calls[0].body as string)).toMatchObject({ public_ports: [3000] });
+    expect(sbx.publicPorts).toEqual([3000]);
+    expect(sbx.portUrl(3000)).toBe(urls["3000"]);
+    expect(sbx.portUrl(5173)).toBeUndefined();
+    await sbx.update({ publicPorts: [] });
+    expect(f.calls[1].method).toBe("PATCH");
+    expect(JSON.parse(f.calls[1].body as string)).toEqual({ public_ports: [] });
+    expect(sbx.publicPorts).toEqual([]);
+    expect(new (Sandbox as any)(f.client(), SBX).publicPorts).toEqual([]);
+  });
+
   it("list follows the pages and passes labels", async () => {
     const f = fake([{ json: { sandboxes: [SBX], next_cursor: "n1" } }, { json: { sandboxes: [{ ...SBX, id: "sbx-1111111111" }], next_cursor: null } }]);
     const ids: string[] = [];
