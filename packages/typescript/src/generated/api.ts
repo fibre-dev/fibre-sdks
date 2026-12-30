@@ -335,6 +335,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sandboxes/{id}/checkpoints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** This sandbox's checkpoints, newest first */
+        get: operations["getV1SandboxesIdCheckpoints"];
+        put?: never;
+        /** Save the sandbox as it is now, files, memory and running programs, to go back to later; it keeps running */
+        post: operations["postV1SandboxesIdCheckpoints"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{id}/checkpoints/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a checkpoint */
+        delete: operations["deleteV1SandboxesIdCheckpointsName"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{id}/rewind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take the sandbox back to a checkpoint, in place: the same sandbox, name, URL, secrets and keys, with the files, memory and kept programs it had then. A checkpoint of the present is taken first (undo), so a rewind can itself be undone */
+        post: operations["postV1SandboxesIdRewind"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sandboxes/{id}/secrets/log": {
         parameters: {
             query?: never;
@@ -2586,6 +2638,206 @@ export interface operations {
                         } & {
                             [key: string]: unknown;
                         };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getV1SandboxesIdCheckpoints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        checkpoints: ({
+                            name: string;
+                            /**
+                             * @description user: you took it; prompt: taken before an agent's turn; rewind: the state a rewind left, to undo it
+                             * @enum {string}
+                             */
+                            why: "user" | "prompt" | "rewind";
+                            note: string | null;
+                            created_at: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postV1SandboxesIdCheckpoints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Its name, such as before-migration. Left out: turn-N for an agent's turn, cp-N otherwise */
+                    name?: string;
+                    /**
+                     * @description user (the default): kept until you delete it. prompt: taken before an agent's turn; the newest 10 automatic ones are kept
+                     * @enum {string}
+                     */
+                    why?: "user" | "prompt";
+                    /** @description A few words shown with it in the list, such as the task given to the agent */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        /**
+                         * @description user: you took it; prompt: taken before an agent's turn; rewind: the state a rewind left, to undo it
+                         * @enum {string}
+                         */
+                        why: "user" | "prompt" | "rewind";
+                        note: string | null;
+                        created_at: string;
+                        id: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteV1SandboxesIdCheckpointsName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        /** @constant */
+                        deleted: true;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postV1SandboxesIdRewind: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The checkpoint to go back to; the newest when left out */
+                    to?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        rewound_to: {
+                            name: string;
+                            /**
+                             * @description user: you took it; prompt: taken before an agent's turn; rewind: the state a rewind left, to undo it
+                             * @enum {string}
+                             */
+                            why: "user" | "prompt" | "rewind";
+                            note: string | null;
+                            created_at: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        /** @description The checkpoint of the state just left: rewind to it to undo this. null when none could be taken */
+                        undo: string | null;
+                        status: string;
                     } & {
                         [key: string]: unknown;
                     };

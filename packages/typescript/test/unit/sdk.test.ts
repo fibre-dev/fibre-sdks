@@ -333,6 +333,22 @@ describe("sandboxes and files", () => {
     await Sandbox.create({ secrets: [{ secret: "OPENAI_API_KEY", perMinute: 10 }] }, c);
     expect(JSON.parse(f.calls[2].body as string).secrets).toEqual([{ secret: "OPENAI_API_KEY", per_minute: 10 }]);
   });
+  it("checkpoints and rewind: save a sandbox, list its save points, go back to one", async () => {
+    const cp = { name: "before-migration", why: "user", note: null, created_at: "2026-12-30T09:00:00Z" };
+    const f = fake([{ json: SBX }, { status: 201, json: { id: SBX.id, ...cp } }, { status: 201, json: { id: SBX.id, ...cp, name: "cp-1" } }, { json: { id: SBX.id, checkpoints: [cp] } }, { json: { id: SBX.id, rewound_to: cp, undo: "cp-2", status: "running" } }, { json: { id: SBX.id, rewound_to: cp, undo: null, status: "running" } }, { json: { deleted: true } }]);
+    const sbx = await Sandbox.get(SBX.id, f.client());
+    expect((await sbx.checkpoint("before-migration")).name).toBe("before-migration");
+    expect([f.calls[1].method, f.calls[1].url.pathname, JSON.parse(f.calls[1].body as string)]).toEqual(["POST", `/v1/sandboxes/${SBX.id}/checkpoints`, { name: "before-migration" }]);
+    expect((await sbx.checkpoint({ note: "all well" })).name).toBe("cp-1");
+    expect(JSON.parse(f.calls[2].body as string)).toEqual({ note: "all well" });
+    expect((await sbx.checkpoints()).map((c) => c.name)).toEqual(["before-migration"]);
+    const r = await sbx.rewind("before-migration");
+    expect([f.calls[4].url.pathname, JSON.parse(f.calls[4].body as string), r.rewound_to.name, r.undo]).toEqual([`/v1/sandboxes/${SBX.id}/rewind`, { to: "before-migration" }, "before-migration", "cp-2"]);
+    await sbx.rewind();
+    expect(JSON.parse(f.calls[5].body as string)).toEqual({});
+    await sbx.deleteCheckpoint("before-migration");
+    expect([f.calls[6].method, f.calls[6].url.pathname]).toEqual(["DELETE", `/v1/sandboxes/${SBX.id}/checkpoints/before-migration`]);
+  });
   it("the request log: a sandbox's requests with its secrets, filtered", async () => {
     const line = { at: "2026-12-30T09:15:41.000Z", secret: "GITHUB_TOKEN", method: "DELETE", host: "api.github.com", path: "/repos/acme/app", kind: null, status: 403, refused: "rule", reason: "this secret is read-only here" };
     const f = fake([{ json: SBX }, { json: { id: SBX.id, requests: [line], has_more: false } }, { json: { id: SBX.id, requests: [], has_more: false } }]);

@@ -83,6 +83,22 @@ export interface SpawnOptions {
   timeoutSec?: number;
 }
 
+/** A save point of one sandbox. */
+export interface Checkpoint {
+  name: string;
+  /** `user`: you took it; `prompt`: taken before an agent's turn; `rewind`: the state a rewind left. */
+  why: "user" | "prompt" | "rewind";
+  note: string | null;
+  created_at: string;
+}
+
+/** What a rewind did. */
+export interface Rewound {
+  rewound_to: Checkpoint;
+  /** The checkpoint of the state just left: rewind to it to undo this. Null when none could be taken. */
+  undo: string | null;
+}
+
 export interface RunOptions {
   cwd?: string;
   env?: Record<string, string>;
@@ -236,6 +252,33 @@ export class Sandbox {
    */
   async listSecrets(): Promise<SandboxSecret[]> {
     return (await this.#client.json<{ secrets: SandboxSecret[] }>("GET", `/v1/sandboxes/${this.id}/secrets`)).secrets;
+  }
+
+  /**
+   * Save the sandbox as it is now: files, memory and the programs kept running. It keeps running. Go back with
+   * `rewind`. Named ones are kept until deleted (20 a sandbox).
+   */
+  async checkpoint(o: string | { name?: string; note?: string } = {}): Promise<Checkpoint> {
+    const body = typeof o === "string" ? { name: o } : { name: o.name, note: o.note };
+    return this.#client.json<Checkpoint>("POST", `/v1/sandboxes/${this.id}/checkpoints`, { body });
+  }
+
+  /** This sandbox's checkpoints, newest first: yours, the ones taken before an agent's turn, and those a rewind left. */
+  async checkpoints(): Promise<Checkpoint[]> {
+    return (await this.#client.json<{ checkpoints: Checkpoint[] }>("GET", `/v1/sandboxes/${this.id}/checkpoints`)).checkpoints;
+  }
+
+  async deleteCheckpoint(name: string): Promise<void> {
+    await this.#client.fetch("DELETE", `/v1/sandboxes/${this.id}/checkpoints/${encodeURIComponent(name)}`);
+  }
+
+  /**
+   * Take the sandbox back to a checkpoint (the newest when none is named), in place: the same sandbox, with the
+   * files, memory and kept programs it had then. The present is saved first: `undo` names that checkpoint, and a
+   * rewind to it undoes this one.
+   */
+  async rewind(to?: string): Promise<Rewound> {
+    return this.#client.json<Rewound>("POST", `/v1/sandboxes/${this.id}/rewind`, { body: to ? { to } : {} });
   }
 
   /**

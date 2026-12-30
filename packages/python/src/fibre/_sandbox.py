@@ -219,6 +219,30 @@ class Sandbox:
         """
         return builtins.list(self._client.json("GET", _core.path("v1", "sandboxes", self.id, "secrets"))["secrets"])
 
+    def checkpoint(self, name: str | None = None, *, note: str | None = None) -> dict[str, Any]:
+        """
+        Save the sandbox as it is now: files, memory and the programs kept running. It keeps running. Go back with
+        ``rewind``. Returns the checkpoint (``name``, ``why``, ``note``, ``created_at``); named ones are kept until
+        deleted (20 a sandbox).
+        """
+        body = {k: v for k, v in (("name", name), ("note", note)) if v is not None}
+        return cast(dict[str, Any], self._client.json("POST", _core.path("v1", "sandboxes", self.id, "checkpoints"), json=body))
+
+    def checkpoints(self) -> builtins.list[dict[str, Any]]:
+        """This sandbox's checkpoints, newest first: yours, the ones taken before an agent's turn, and those a rewind left."""
+        return builtins.list((self._client.json("GET", _core.path("v1", "sandboxes", self.id, "checkpoints")))["checkpoints"])
+
+    def delete_checkpoint(self, name: str) -> None:
+        self._client.request("DELETE", _core.path("v1", "sandboxes", self.id, "checkpoints", name))
+
+    def rewind(self, to: str | None = None) -> dict[str, Any]:
+        """
+        Take the sandbox back to a checkpoint (the newest when none is named), in place: the same sandbox, with the
+        files, memory and kept programs it had then. The present is saved first: ``undo`` in the answer names that
+        checkpoint, and a rewind to it undoes this one.
+        """
+        return cast(dict[str, Any], self._client.json("POST", _core.path("v1", "sandboxes", self.id, "rewind"), json={"to": to} if to else {}))
+
     def secret_log(self, *, name: str | None = None, refused: bool = False, since: datetime | str | None = None,
                    before: datetime | str | None = None, limit: int | None = None) -> builtins.list[dict[str, Any]]:
         """

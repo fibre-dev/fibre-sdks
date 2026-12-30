@@ -378,6 +378,24 @@ def test_caps_the_most_requests_a_sandbox_may_send_with_a_secret_set_read_and_ta
     assert json.loads(fake.calls[2].content)["secrets"] == [{"secret": "OPENAI_API_KEY", "per_minute": 10}]
 
 
+def test_checkpoints_and_rewind_save_a_sandbox_list_its_save_points_go_back_to_one() -> None:
+    cp = {"name": "before-migration", "why": "user", "note": None, "created_at": "2026-12-30T09:00:00Z"}
+    fake = Fake([SBX, (201, {"id": SBX["id"], **cp}), (201, {"id": SBX["id"], **cp, "name": "cp-1"}), {"id": SBX["id"], "checkpoints": [cp]},
+                 {"id": SBX["id"], "rewound_to": cp, "undo": "cp-2", "status": "running"}, {"id": SBX["id"], "rewound_to": cp, "undo": None, "status": "running"}, {"deleted": True}])
+    sbx = Sandbox.get(SBX["id"], client=fake.client())
+    assert sbx.checkpoint("before-migration")["name"] == "before-migration"
+    assert (fake.calls[1].method, fake.calls[1].url.path, json.loads(fake.calls[1].content)) == ("POST", f"/v1/sandboxes/{SBX['id']}/checkpoints", {"name": "before-migration"})
+    assert sbx.checkpoint(note="all well")["name"] == "cp-1"
+    assert json.loads(fake.calls[2].content) == {"note": "all well"}
+    assert [c["name"] for c in sbx.checkpoints()] == ["before-migration"]
+    r = sbx.rewind("before-migration")
+    assert (fake.calls[4].url.path, json.loads(fake.calls[4].content), r["rewound_to"]["name"], r["undo"]) == (f"/v1/sandboxes/{SBX['id']}/rewind", {"to": "before-migration"}, "before-migration", "cp-2")
+    sbx.rewind()
+    assert json.loads(fake.calls[5].content) == {}
+    sbx.delete_checkpoint("before-migration")
+    assert (fake.calls[6].method, fake.calls[6].url.path) == ("DELETE", f"/v1/sandboxes/{SBX['id']}/checkpoints/before-migration")
+
+
 def test_the_request_log_a_sandboxs_requests_with_its_secrets_filtered() -> None:
     line = {"at": "2026-12-30T09:15:41.000Z", "secret": "GITHUB_TOKEN", "method": "DELETE", "host": "api.github.com", "path": "/repos/acme/app",
             "kind": None, "status": 403, "refused": "rule", "reason": "this secret is read-only here"}
