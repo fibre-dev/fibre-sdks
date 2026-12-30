@@ -163,6 +163,19 @@ def test_published_ports_are_sent_on_create_and_update_and_read_back() -> None:
     assert Sandbox(fake.client(), SBX).public_ports == []  # type: ignore[arg-type]
 
 
+def test_resize_sends_size_and_restart_and_reads_the_size_back() -> None:
+    fake = Fake([{**SBX, "size": "medium", "resize": {"applied": "live"}}, {**SBX, "size": "large", "resize": {"applied": "restarted"}}])
+    small: Any = {**SBX, "size": "small"}
+    sbx = Sandbox(fake.client(), small)
+    assert sbx.size == "small"
+    sbx.update(size="medium")
+    assert json.loads(fake.calls[0].content) == {"size": "medium"}
+    answered: Any = sbx.data
+    assert (sbx.size, answered["resize"]) == ("medium", {"applied": "live"})
+    sbx.update(size="large", restart=True)
+    assert json.loads(fake.calls[1].content) == {"size": "large", "restart": True}
+
+
 def test_run_starts_a_command_through_sh_c_and_collects_its_output() -> None:
     fake = Fake([CMD, ndjson({"stream": "stdout", "data": "hel", "offset": 0}, {"stream": "stderr", "data": "oops\n", "offset": 0},
                             {"stream": "stdout", "data": "lo\n", "offset": 3}, {"event": "end", "status": "exited", "exit_code": 3})])

@@ -43,6 +43,7 @@ class Error(TypedDict):
         'sandbox_not_found',
         'service_not_found',
         'exec_timeout',
+        'memory_in_use',
         'sandbox_limit',
         'size_too_large',
         'needs_vm',
@@ -125,6 +126,7 @@ class Sandbox(TypedDict):
     id: str
     status: str
     image: str | None
+    size: str | None
     cpu_cores: float
     memory_mb: int
     disk_gb: int

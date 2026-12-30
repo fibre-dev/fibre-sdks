@@ -37,7 +37,7 @@ export interface paths {
         delete: operations["deleteV1SandboxesId"];
         options?: never;
         head?: never;
-        /** Set or remove the lifetime (from now), change the idle timeout, the labels or the published ports */
+        /** Set or remove the lifetime (from now), change the size, the idle timeout, the labels or the published ports */
         patch: operations["patchV1SandboxesId"];
         trace?: never;
     };
@@ -744,7 +744,7 @@ export interface components {
              * @description Stable: programs branch on it
              * @enum {string}
              */
-            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "invalid_grant" | "invalid_ssh_key" | "ssh_key_exists" | "ssh_key_limit" | "ssh_key_not_found" | "sandbox_not_found" | "service_not_found" | "exec_timeout" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "sandbox_unreachable" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "snapshot_not_stored" | "snapshots_uploading" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
+            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "invalid_grant" | "invalid_ssh_key" | "ssh_key_exists" | "ssh_key_limit" | "ssh_key_not_found" | "sandbox_not_found" | "service_not_found" | "exec_timeout" | "memory_in_use" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "sandbox_unreachable" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "snapshot_not_stored" | "snapshots_uploading" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
             /** @description As in the X-Request-Id header */
             request_id: string;
             /** Format: uri */
@@ -756,6 +756,8 @@ export interface components {
             id: string;
             status: string;
             image: string | null;
+            /** @description The size its CPU and memory make: xsmall, small, medium, large or xlarge */
+            size: string | null;
             cpu_cores: number;
             memory_mb: number;
             /** @description Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80 */
@@ -1031,6 +1033,8 @@ export interface operations {
                             id: string;
                             status: string;
                             image: string | null;
+                            /** @description The size its CPU and memory make: xsmall, small, medium, large or xlarge */
+                            size: string | null;
                             cpu_cores: number;
                             memory_mb: number;
                             /** @description Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80 */
@@ -1136,6 +1140,8 @@ export interface operations {
                         id: string;
                         status: string;
                         image: string | null;
+                        /** @description The size its CPU and memory make: xsmall, small, medium, large or xlarge */
+                        size: string | null;
                         cpu_cores: number;
                         memory_mb: number;
                         /** @description Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80 */
@@ -1222,6 +1228,8 @@ export interface operations {
                         id: string;
                         status: string;
                         image: string | null;
+                        /** @description The size its CPU and memory make: xsmall, small, medium, large or xlarge */
+                        size: string | null;
                         cpu_cores: number;
                         memory_mb: number;
                         /** @description Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80 */
@@ -1325,6 +1333,9 @@ export interface operations {
                         [key: string]: string;
                     };
                     public_ports?: number[];
+                    /** @enum {string} */
+                    size?: "xsmall" | "small" | "medium" | "large" | "xlarge";
+                    restart?: boolean;
                 };
             };
         };
@@ -1339,6 +1350,8 @@ export interface operations {
                         id: string;
                         status: string;
                         image: string | null;
+                        /** @description The size its CPU and memory make: xsmall, small, medium, large or xlarge */
+                        size: string | null;
                         cpu_cores: number;
                         memory_mb: number;
                         /** @description Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80 */
@@ -1370,6 +1383,16 @@ export interface operations {
                         /** @description The public address of each port in public_ports, by port */
                         port_urls: {
                             [key: string]: string;
+                        };
+                        /** @description With size */
+                        resize?: {
+                            /**
+                             * @description live: now, programs kept; at_wake: when it next wakes; next_start: a running vm, at its next start; restarted: a vm restarted now with its files
+                             * @enum {string}
+                             */
+                            applied: "live" | "at_wake" | "next_start" | "restarted" | "unchanged";
+                        } & {
+                            [key: string]: unknown;
                         };
                     } & {
                         [key: string]: unknown;

@@ -145,6 +145,11 @@ class Sandbox:
         return self._data["hostname"]
 
     @property
+    def size(self) -> str | None:
+        """Its size (``xsmall`` … ``xlarge``), from its CPU and memory."""
+        return self._data.get("size")
+
+    @property
     def public_ports(self) -> builtins.list[int]:
         """The ports besides the exposed one that have their own public address."""
         return self._data.get("public_ports") or []
@@ -184,10 +189,13 @@ class Sandbox:
         return self
 
     def update(self, *, lifetime: int | None = _core.UNSET, idle_timeout: int | None = None, labels: dict[str, str] | None = None,
-               public_ports: builtins.list[int] | None = None) -> Sandbox:
-        """Set a new lifetime (seconds, counted from now) or remove it (``None``: kept until you delete it), change its
-        idle timeout, its labels or its published ports (the whole list: ``[]`` takes every one down)."""
-        body = _core.compact({"idle_timeout_sec": idle_timeout, "labels": labels, "public_ports": list(public_ports) if public_ports is not None else None})
+               public_ports: builtins.list[int] | None = None, size: str | None = None, restart: bool | None = None) -> Sandbox:
+        """Set a new lifetime (seconds, counted from now) or remove it (``None``: kept until you delete it), change its size,
+        idle timeout, labels or published ports (the whole list: ``[]`` takes every one down). A new ``size`` applies at once
+        on ``standard`` (programs keep running), when it wakes if asleep, and on a running ``vm`` when it next starts, or now
+        with ``restart=True`` (files kept, running programs stop); ``data["resize"]["applied"]`` says which."""
+        body = _core.compact({"idle_timeout_sec": idle_timeout, "labels": labels, "public_ports": list(public_ports) if public_ports is not None else None,
+                              "size": size, "restart": restart})
         if lifetime is not _core.UNSET:
             body["lifetime_sec"] = lifetime
         self._data = {**self._data, **self._client.json("PATCH", _core.path("v1", "sandboxes", self.id), json=body)}

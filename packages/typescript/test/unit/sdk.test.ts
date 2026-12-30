@@ -210,6 +210,19 @@ describe("sandboxes and files", () => {
     expect(new (Sandbox as any)(f.client(), SBX).publicPorts).toEqual([]);
   });
 
+  it("resize: size and restart sent, the new size and how it applied read back", async () => {
+    const f = fake([{ json: { ...SBX, size: "medium", resize: { applied: "live" } } }]);
+    const sbx = new (Sandbox as any)(f.client(), { ...SBX, size: "small" }) as Sandbox;
+    expect(sbx.size).toBe("small");
+    await sbx.update({ size: "medium" });
+    expect(JSON.parse(f.calls[0].body as string)).toEqual({ size: "medium" });
+    expect(sbx.size).toBe("medium");
+    expect((sbx.data as any).resize).toEqual({ applied: "live" });
+    const g = fake([{ json: { ...SBX, size: "large", resize: { applied: "restarted" } } }]);
+    await new (Sandbox as any)(g.client(), SBX).update({ size: "large", restart: true });
+    expect(JSON.parse(g.calls[0].body as string)).toEqual({ size: "large", restart: true });
+  });
+
   it("list follows the pages and passes labels", async () => {
     const f = fake([{ json: { sandboxes: [SBX], next_cursor: "n1" } }, { json: { sandboxes: [{ ...SBX, id: "sbx-1111111111" }], next_cursor: null } }]);
     const ids: string[] = [];

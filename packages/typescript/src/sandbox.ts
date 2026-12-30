@@ -173,6 +173,10 @@ export class Sandbox {
   get hostname(): string {
     return this.#data.hostname;
   }
+  /** Its size (`xsmall` … `xlarge`), from its CPU and memory. */
+  get size(): Size | null {
+    return (this.#data.size as Size | null) ?? null;
+  }
   /** The ports besides the exposed one that have their own public address. */
   get publicPorts(): number[] {
     return this.#data.public_ports ?? [];
@@ -207,10 +211,12 @@ export class Sandbox {
     return this;
   }
 
-  /** Set a new lifetime (seconds, counted from now) or remove it (`null`: kept until you delete it), change its idle
-   * timeout, its labels or its published ports (the whole list: `[]` takes every one down). */
-  async update(o: { lifetime?: number | null; idleTimeout?: number; labels?: Record<string, string>; publicPorts?: number[] }): Promise<this> {
-    const body = { lifetime_sec: o.lifetime, idle_timeout_sec: o.idleTimeout, labels: o.labels, public_ports: o.publicPorts };
+  /** Set a new lifetime (seconds, counted from now) or remove it (`null`: kept until you delete it), change its size,
+   * idle timeout, labels or published ports (the whole list: `[]` takes every one down). A new `size` applies at once on
+   * `standard` (programs keep running), when it wakes if asleep, and on a running `vm` when it next starts, or now with
+   * `restart: true` (files kept, running programs stop); `data.resize.applied` says which. */
+  async update(o: { lifetime?: number | null; idleTimeout?: number; labels?: Record<string, string>; publicPorts?: number[]; size?: Size; restart?: boolean }): Promise<this> {
+    const body = { lifetime_sec: o.lifetime, idle_timeout_sec: o.idleTimeout, labels: o.labels, public_ports: o.publicPorts, size: o.size, restart: o.restart };
     this.#data = { ...this.#data, ...(await this.#client.json<SandboxData>("PATCH", `/v1/sandboxes/${this.id}`, { body })) };
     return this;
   }
