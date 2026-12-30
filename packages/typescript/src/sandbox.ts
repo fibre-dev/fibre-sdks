@@ -221,6 +221,19 @@ export class Sandbox {
     return this;
   }
 
+  /**
+   * Take a protected secret away from this sandbox, at once: its requests no longer get the value, and neither do the
+   * sandbox's later copies. Other sandboxes that use the secret are not affected.
+   */
+  async blockSecret(name: string): Promise<void> {
+    await this.#client.fetch("POST", `/v1/sandboxes/${this.id}/secrets/${encodeURIComponent(name)}/block`);
+  }
+
+  /** Give a blocked secret back to this sandbox. */
+  async unblockSecret(name: string): Promise<void> {
+    await this.#client.fetch("DELETE", `/v1/sandboxes/${this.id}/secrets/${encodeURIComponent(name)}/block`);
+  }
+
   /** Delete it, with everything in it. */
   async delete(): Promise<void> {
     await this.#client.fetch("DELETE", `/v1/sandboxes/${this.id}`);

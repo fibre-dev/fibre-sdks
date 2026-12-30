@@ -337,6 +337,33 @@ def test_secrets_named_on_create_and_on_a_command_and_set_list_get_delete() -> N
     assert (fake.calls[5].method, fake.calls[5].url.path) == ("DELETE", "/v1/secrets/OPENAI_API_KEY")
 
 
+
+def test_protected_secrets_hosts_headers_direct_and_block_on_a_sandbox() -> None:
+    prot = {"name": "STRIPE_SECRET_KEY", "mode": "protected", "hosts": ["api.stripe.com"], "headers": [], "version": 1,
+            "last_used_at": "2026-12-30T10:00:00Z", "created_at": "2026-12-30T09:00:00Z", "updated_at": "2026-12-30T09:00:00Z"}
+    shop = {**prot, "name": "SHOP_TOKEN", "hosts": ["acme.myshopify.com"], "headers": ["x-shopify-access-token"], "last_used_at": None}
+    direct = {**prot, "name": "DATABASE_URL", "mode": "direct", "hosts": [], "last_used_at": None}
+    fake = Fake([(201, prot), (201, shop), (201, direct), (201, prot), SBX, {"blocked": True}, {"blocked": False}])
+    c = fake.client()
+    a = Secret.set("STRIPE_SECRET_KEY", "sk_live_1", hosts=["api.stripe.com"], client=c)
+    assert json.loads(fake.calls[0].content) == {"name": "STRIPE_SECRET_KEY", "value": "sk_live_1", "hosts": ["api.stripe.com"]}
+    assert (a.mode, a.protected, a.hosts, a.headers) == ("protected", True, ["api.stripe.com"], [])
+    assert a.last_used_at is not None and a.last_used_at.isoformat().startswith("2026-12-30T10:00:00")
+    b = Secret.set("SHOP_TOKEN", "shpat_1", hosts=["acme.myshopify.com"], headers=["x-shopify-access-token"], client=c)
+    assert json.loads(fake.calls[1].content)["headers"] == ["x-shopify-access-token"]
+    assert (b.headers, b.last_used_at) == (["x-shopify-access-token"], None)
+    d = Secret.set("DATABASE_URL", "postgres://x", direct=True, client=c)
+    assert json.loads(fake.calls[2].content) == {"name": "DATABASE_URL", "value": "postgres://x", "direct": True}
+    assert (d.mode, d.protected) == ("direct", False)
+    # a value alone sends nothing else: the secret keeps its mode, hosts and headers
+    Secret.set("STRIPE_SECRET_KEY", "sk_live_2", client=c)
+    assert json.loads(fake.calls[3].content) == {"name": "STRIPE_SECRET_KEY", "value": "sk_live_2"}
+    sbx = Sandbox.get(SBX["id"], client=c)
+    sbx.block_secret("STRIPE_SECRET_KEY")
+    sbx.unblock_secret("STRIPE_SECRET_KEY")
+    assert (fake.calls[5].method, fake.calls[5].url.path) == ("POST", f"/v1/sandboxes/{SBX['id']}/secrets/STRIPE_SECRET_KEY/block")
+    assert (fake.calls[6].method, fake.calls[6].url.path) == ("DELETE", f"/v1/sandboxes/{SBX['id']}/secrets/STRIPE_SECRET_KEY/block")
+
 def test_lifetime_none_means_kept_and_update_sets_or_removes_it() -> None:
     fake = Fake([{**SBX, "expires_at": None}, SBX, {**SBX, "expires_at": None}, SBX])
     sbx = Sandbox.create(client=fake.client())

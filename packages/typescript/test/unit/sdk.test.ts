@@ -258,6 +258,31 @@ describe("sandboxes and files", () => {
     expect([f.calls[5].method, f.calls[5].url.pathname]).toEqual(["DELETE", "/v1/secrets/OPENAI_API_KEY"]);
   });
 
+
+  it("protected secrets: hosts, headers and direct on set, what a secret says of itself, block and unblock on a sandbox", async () => {
+    const prot = { name: "STRIPE_SECRET_KEY", mode: "protected", hosts: ["api.stripe.com"], headers: [], version: 1, last_used_at: "2026-12-30T10:00:00Z", created_at: "2026-12-30T09:00:00Z", updated_at: "2026-12-30T09:00:00Z" };
+    const shop = { ...prot, name: "SHOP_TOKEN", hosts: ["acme.myshopify.com"], headers: ["x-shopify-access-token"], last_used_at: null };
+    const direct = { ...prot, name: "DATABASE_URL", mode: "direct", hosts: [], last_used_at: null };
+    const f = fake([{ status: 201, json: prot }, { status: 201, json: shop }, { status: 201, json: direct }, { status: 201, json: prot }, { json: SBX }, { json: { blocked: true } }, { json: { blocked: false } }]);
+    const c = f.client();
+    const a = await Secret.set("STRIPE_SECRET_KEY", "sk_live_1", { hosts: ["api.stripe.com"] }, c);
+    expect(JSON.parse(f.calls[0].body as string)).toEqual({ name: "STRIPE_SECRET_KEY", value: "sk_live_1", hosts: ["api.stripe.com"] });
+    expect([a.mode, a.protected, a.hosts, a.headers, a.lastUsedAt?.toISOString()]).toEqual(["protected", true, ["api.stripe.com"], [], "2026-12-30T10:00:00.000Z"]);
+    const b = await Secret.set("SHOP_TOKEN", "shpat_1", { hosts: ["acme.myshopify.com"], headers: ["x-shopify-access-token"] }, c);
+    expect(JSON.parse(f.calls[1].body as string).headers).toEqual(["x-shopify-access-token"]);
+    expect([b.headers, b.lastUsedAt]).toEqual([["x-shopify-access-token"], null]);
+    const d = await Secret.set("DATABASE_URL", "postgres://…", { direct: true }, c);
+    expect(JSON.parse(f.calls[2].body as string)).toEqual({ name: "DATABASE_URL", value: "postgres://…", direct: true });
+    expect([d.mode, d.protected]).toEqual(["direct", false]);
+    // the client alone as the third argument still works, and sends nothing but the name and the value
+    await Secret.set("STRIPE_SECRET_KEY", "sk_live_2", c);
+    expect(JSON.parse(f.calls[3].body as string)).toEqual({ name: "STRIPE_SECRET_KEY", value: "sk_live_2" });
+    const sbx = await Sandbox.get(SBX.id, c);
+    await sbx.blockSecret("STRIPE_SECRET_KEY");
+    await sbx.unblockSecret("STRIPE_SECRET_KEY");
+    expect([f.calls[5].method, f.calls[5].url.pathname]).toEqual(["POST", `/v1/sandboxes/${SBX.id}/secrets/STRIPE_SECRET_KEY/block`]);
+    expect([f.calls[6].method, f.calls[6].url.pathname]).toEqual(["DELETE", `/v1/sandboxes/${SBX.id}/secrets/STRIPE_SECRET_KEY/block`]);
+  });
   it("lifetime: none means kept until deleted; update sets one or removes it with null", async () => {
     const f = fake([{ json: { ...SBX, expires_at: null } }, { json: SBX }, { json: { ...SBX, expires_at: null } }, { json: SBX }]);
     const sbx = await Sandbox.create({}, f.client());

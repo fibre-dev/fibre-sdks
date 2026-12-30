@@ -3,15 +3,37 @@ import { defaultClient, type Fibre } from "./client.js";
 /** What the API says about a stored secret: never its value. */
 export interface SecretData {
   name: string;
+  /** `protected`: sandboxes hold a stand-in and Fibre adds the value to requests to its hosts; `direct`: the value is in the sandbox. */
+  mode: "protected" | "direct";
+  /** Where a protected secret may be sent. */
+  hosts: string[];
+  /** Header names of its own a protected secret is also added in. */
+  headers: string[];
   version: number;
+  last_used_at: string | null;
   created_at: string;
   updated_at: string;
 }
 
+/** How a secret is kept from the code that uses it. */
+export interface SetSecretOptions {
+  /**
+   * Where the secret may be sent: `api.example.com`, or `*.example.com` for its subdomains. Sandboxes hold a stand-in
+   * and Fibre adds the value to requests to these hosts only. Well-known names (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,
+   * `GITHUB_TOKEN` …) know their hosts.
+   */
+  hosts?: string[];
+  /** Header names the service takes this key in, when it is not `Authorization`, `x-api-key` or another common one. */
+  headers?: string[];
+  /** The value itself inside the sandbox, as an environment variable: for a database password or an SSH key. */
+  direct?: boolean;
+}
+
 /**
- * A stored secret: a value kept encrypted by Fibre and given to sandboxes by name, as an environment variable,
- * only where you name it (`secrets` on a command, or on `Sandbox.create`). Values are write-only: once set, only the
- * name, version and times can be read back.
+ * A stored secret: a value kept encrypted by Fibre and given to sandboxes by name, only where you name it (`secrets`
+ * on a command, or on `Sandbox.create`). A **protected** secret (the default) never enters the sandbox: its variable
+ * holds a stand-in, and Fibre puts the real value on requests to the secret's hosts. A **direct** secret is the value
+ * itself in the sandbox. Values are write-only: once set, only the name, mode, hosts, version and times can be read back.
  */
 export class Secret {
   readonly name: string;
@@ -25,9 +47,21 @@ export class Secret {
     this.name = data.name;
   }
 
-  /** Set a secret: create it, or replace its value (a new version). Names are UPPER_SNAKE_CASE. */
-  static async set(name: string, value: string, client: Fibre = defaultClient()): Promise<Secret> {
-    return new Secret(client, await client.json<SecretData>("POST", "/v1/secrets", { body: { name, value } }));
+  /**
+   * Set a secret: create it, or replace its value (a new version; running sandboxes that use it get the new value at
+   * once). Names are UPPER_SNAKE_CASE. A new secret is protected: give its `hosts`, or leave them out for a well-known
+   * name; `direct: true` puts the value itself in the sandbox. Set again with only a value, it keeps its mode, hosts
+   * and headers.
+   */
+  static async set(name: string, value: string, options?: SetSecretOptions | Fibre, client?: Fibre): Promise<Secret> {
+    const isClient = (o: unknown): o is Fibre => typeof (o as Fibre | undefined)?.json === "function";
+    const c = isClient(options) ? options : client ?? defaultClient();
+    const o: SetSecretOptions = isClient(options) ? {} : options ?? {};
+    const body: Record<string, unknown> = { name, value };
+    if (o.hosts) body.hosts = o.hosts;
+    if (o.headers) body.headers = o.headers;
+    if (o.direct) body.direct = true;
+    return new Secret(c, await c.json<SecretData>("POST", "/v1/secrets", { body }));
   }
 
   /** A secret by its name (its value is never returned). */
@@ -41,6 +75,26 @@ export class Secret {
     return secrets.map((s) => new Secret(client, s));
   }
 
+  /** `protected`: sandboxes hold a stand-in; `direct`: the value is in the sandbox. */
+  get mode(): "protected" | "direct" {
+    return this.#data.mode ?? "direct";
+  }
+  /** Is the value kept out of sandboxes? */
+  get protected(): boolean {
+    return this.mode === "protected";
+  }
+  /** Where a protected secret may be sent. */
+  get hosts(): string[] {
+    return this.#data.hosts ?? [];
+  }
+  /** Header names of its own a protected secret is also added in. */
+  get headers(): string[] {
+    return this.#data.headers ?? [];
+  }
+  /** When a sandbox last used it (protected secrets), or null. */
+  get lastUsedAt(): Date | null {
+    return this.#data.last_used_at ? new Date(this.#data.last_used_at) : null;
+  }
   /** How many times its value was set. */
   get version(): number {
     return this.#data.version;

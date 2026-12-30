@@ -204,6 +204,17 @@ class AsyncSandbox:
         self._data = {**self._data, **await self._client.json("PATCH", _core.path("v1", "sandboxes", self.id), json=body)}
         return self
 
+    async def block_secret(self, name: str) -> None:
+        """
+        Take a protected secret away from this sandbox, at once: its requests no longer get the value, and neither do
+        the sandbox's later copies. Other sandboxes that use the secret are not affected.
+        """
+        await self._client.request("POST", _core.path("v1", "sandboxes", self.id, "secrets", name, "block"))
+
+    async def unblock_secret(self, name: str) -> None:
+        """Give a blocked secret back to this sandbox."""
+        await self._client.request("DELETE", _core.path("v1", "sandboxes", self.id, "secrets", name, "block"))
+
     async def delete(self) -> None:
         """Delete it, with everything in it."""
         await self._client.request("DELETE", _core.path("v1", "sandboxes", self.id))
@@ -535,9 +546,11 @@ class AsyncSnapshot:
 
 class AsyncSecret:
     """
-    A stored secret: a value kept encrypted by Fibre and given to sandboxes by name, as an environment variable, only
-    where you name it (``secrets`` on a command, or on ``AsyncSandbox.create``). Values are write-only: once set, only
-    the name, version and times can be read back.
+    A stored secret: a value kept encrypted by Fibre and given to sandboxes by name, only where you name it
+    (``secrets`` on a command, or on ``AsyncSandbox.create``). A **protected** secret (the default) never enters the sandbox:
+    its variable holds a stand-in, and Fibre puts the real value on requests to the secret's hosts. A **direct**
+    secret is the value itself in the sandbox. Values are write-only: once set, only the name, mode, hosts, version
+    and times can be read back.
     """
 
     def __init__(self, client: AsyncFibre, data: dict[str, Any]):
@@ -546,10 +559,28 @@ class AsyncSecret:
         self.name: str = data["name"]
 
     @classmethod
-    async def set(cls, name: str, value: str, *, client: AsyncFibre | None = None) -> AsyncSecret:
-        """Set a secret: create it, or replace its value (a new version). Names are UPPER_SNAKE_CASE."""
+    async def set(cls, name: str, value: str, *, hosts: builtins.list[str] | None = None, headers: builtins.list[str] | None = None,
+                  direct: bool = False, client: AsyncFibre | None = None) -> AsyncSecret:
+        """
+        Set a secret: create it, or replace its value (a new version; running sandboxes that use it get the new value
+        at once). Names are UPPER_SNAKE_CASE. A new secret is protected: give its ``hosts``, or leave them out for a
+        well-known name (``ANTHROPIC_API_KEY``, ``OPENAI_API_KEY``, ``GITHUB_TOKEN`` …); ``direct=True`` puts the value
+        itself in the sandbox. Set again with only a value, it keeps its mode, hosts and headers.
+
+        :param hosts: where the secret may be sent: ``api.example.com``, or ``*.example.com`` for its subdomains.
+        :param headers: header names the service takes this key in, when it is not ``Authorization``, ``x-api-key``
+            or another common one.
+        :param direct: the value itself inside the sandbox, for a database password or an SSH key.
+        """
         c = client or default_async_client()
-        return cls(c, await c.json("POST", "/v1/secrets", json={"name": name, "value": value}))
+        body: dict[str, Any] = {"name": name, "value": value}
+        if hosts:
+            body["hosts"] = builtins.list(hosts)
+        if headers:
+            body["headers"] = builtins.list(headers)
+        if direct:
+            body["direct"] = True
+        return cls(c, await c.json("POST", "/v1/secrets", json=body))
 
     @classmethod
     async def get(cls, name: str, *, client: AsyncFibre | None = None) -> AsyncSecret:
@@ -565,6 +596,32 @@ class AsyncSecret:
 
     def __repr__(self) -> str:
         return f"<AsyncSecret {self.name} v{self.version}>"
+
+    @property
+    def mode(self) -> str:
+        """``protected``: sandboxes hold a stand-in; ``direct``: the value is in the sandbox."""
+        return str(self._data.get("mode") or "direct")
+
+    @property
+    def protected(self) -> bool:
+        """Is the value kept out of sandboxes?"""
+        return self.mode == "protected"
+
+    @property
+    def hosts(self) -> builtins.list[str]:
+        """Where a protected secret may be sent."""
+        return builtins.list(self._data.get("hosts") or [])
+
+    @property
+    def headers(self) -> builtins.list[str]:
+        """Header names of its own a protected secret is also added in."""
+        return builtins.list(self._data.get("headers") or [])
+
+    @property
+    def last_used_at(self) -> datetime | None:
+        """When a sandbox last used it (protected secrets), or None."""
+        when = self._data.get("last_used_at")
+        return _time(when) if when else None
 
     @property
     def version(self) -> int:
