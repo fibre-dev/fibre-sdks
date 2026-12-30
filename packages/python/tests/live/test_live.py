@@ -157,10 +157,14 @@ async def test_async_creates_runs_streams_and_deletes() -> None:
         await AsyncSandbox.get(gone)
 
 
-def test_gives_a_stored_secret_only_where_it_is_named(sbx: Sandbox) -> None:
+def test_gives_a_direct_secret_only_where_it_is_named(sbx: Sandbox) -> None:
     name = f"SDK_PY_{int(time.time() * 1000)}"
     value = f"v-{time.time_ns()}"
-    secret = Secret.set(name, value)
+    with pytest.raises(FibreError) as untold:
+        Secret.set(name, value)
+    assert untold.value.code == "secret_hosts_required"
+    secret = Secret.set(name, value, direct=True)
+    assert (secret.mode, secret.protected) == ("direct", False)
     try:
         assert value not in str(secret.data)
         assert name in [s.name for s in Secret.list()]
@@ -179,12 +183,34 @@ def test_gives_a_stored_secret_only_where_it_is_named(sbx: Sandbox) -> None:
 async def test_async_secrets() -> None:
     name = f"SDK_PY_ASYNC_{int(time.time() * 1000)}"
     async with AsyncFibre() as c:  # its own client: each test runs on its own event loop
-        secret = await AsyncSecret.set(name, "async-value", client=c)
+        secret = await AsyncSecret.set(name, "async-value", direct=True, client=c)
         try:
             async with await AsyncSandbox.create(secrets=[name], labels=LABELS, lifetime=600, client=c) as a:
                 assert (await a.run(f"printenv {name}")).stdout == "async-value\n"
         finally:
             await secret.delete()
+
+
+def test_a_protected_secret_stand_in_inside_value_at_the_service_block_and_unblock() -> None:
+    name = f"SDK_PY_P_{int(time.time() * 1000)}"
+    value = f"pv{time.time_ns()}"
+    secret = Secret.set(name, value, hosts=["httpbin.org"])
+    try:
+        assert (secret.mode, secret.protected, secret.hosts) == ("protected", True, ["httpbin.org"])
+        with Sandbox.create(secrets=[name], labels=LABELS, lifetime=600) as named:
+            held = named.run(f"printenv {name}").stdout.strip()
+            assert held.startswith("fibre-standin-") and value not in held
+
+            def use() -> str:
+                return named.run(f'curl -s -m 20 -o /dev/null -w "%{{http_code}}" -u "user:${name}" https://httpbin.org/basic-auth/user/{value}').stdout.strip()
+
+            assert use() == "200"
+            named.block_secret(name)
+            assert use() != "200"
+            named.unblock_secret(name)
+            assert use() == "200"
+    finally:
+        secret.delete()
 
 
 def test_deletes_it(sbx: Sandbox) -> None:

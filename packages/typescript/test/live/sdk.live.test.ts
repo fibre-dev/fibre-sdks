@@ -123,10 +123,13 @@ describe.skipIf(!live)("the SDK against a real API", { timeout: 300_000 }, () =>
     expect(bad).toBeInstanceOf(AuthenticationError);
   });
 
-  it("gives a stored secret only where it is named", async () => {
+  it("gives a direct secret only where it is named", async () => {
     const name = `SDK_TEST_${Date.now()}`;
     const value = `v-${Math.random().toString(36).slice(2)}`;
-    const secret = await Secret.set(name, value);
+    const untold = await Secret.set(name, value).catch((x) => x);
+    expect(untold.code).toBe("secret_hosts_required");
+    const secret = await Secret.set(name, value, { direct: true });
+    expect([secret.mode, secret.protected]).toEqual(["direct", false]);
     try {
       expect(JSON.stringify(secret.data)).not.toContain(value);
       expect((await Secret.list()).some((s) => s.name === name)).toBe(true);
@@ -139,6 +142,31 @@ describe.skipIf(!live)("the SDK against a real API", { timeout: 300_000 }, () =>
       const e = await Sandbox.create({ secrets: [`${name}_NONE`], labels }).catch((x) => x);
       expect(e).toBeInstanceOf(NotFoundError);
       expect(e.code).toBe("secret_not_found");
+    } finally {
+      await secret.delete();
+    }
+  });
+
+  it("a protected secret: the sandbox holds a stand-in, the service gets the value, block and unblock", async () => {
+    const name = `SDK_TEST_P_${Date.now()}`;
+    const value = `pv${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+    const secret = await Secret.set(name, value, { hosts: ["httpbin.org"] });
+    try {
+      expect([secret.mode, secret.protected, secret.hosts]).toEqual(["protected", true, ["httpbin.org"]]);
+      const named = await Sandbox.create({ secrets: [name], labels, lifetime: 600 });
+      try {
+        const held = (await named.run(`printenv ${name}`)).stdout.trim();
+        expect(held).toMatch(/^fibre-standin-/);
+        expect(held).not.toContain(value);
+        const use = async () => (await named.run(`curl -s -m 20 -o /dev/null -w "%{http_code}" -u "user:$${name}" https://httpbin.org/basic-auth/user/${value}`)).stdout.trim();
+        expect(await use()).toBe("200");
+        await named.blockSecret(name);
+        expect(await use()).not.toBe("200");
+        await named.unblockSecret(name);
+        expect(await use()).toBe("200");
+      } finally {
+        await named.delete();
+      }
     } finally {
       await secret.delete();
     }
