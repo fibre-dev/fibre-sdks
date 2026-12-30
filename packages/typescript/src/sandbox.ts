@@ -3,7 +3,7 @@ import { Command, ndjson } from "./command.js";
 import { Files } from "./files.js";
 import { Snapshot } from "./snapshot.js";
 import { ConnectionError, TimeoutError } from "./errors.js";
-import type { SandboxSecret, SecretBinding, SecretValue } from "./secret.js";
+import { wireRules, type SandboxSecret, type SecretBinding, type SecretValue } from "./secret.js";
 import type { BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, Need, Runtime, SandboxData, Size, SnapshotData } from "./types.js";
 
 export interface SandboxCreateOptions {
@@ -124,8 +124,8 @@ export class Sandbox {
       needs: o.needs,
       init: o.init,
       env_vars: o.env,
-      secrets: o.secrets,
-      secret_values: o.secretValues,
+      secrets: o.secrets?.map((s) => (typeof s === "string" ? s : wireRules(s))),
+      secret_values: o.secretValues?.map(wireRules),
       labels: o.labels,
       idle_timeout_sec: o.idleTimeout,
       lifetime_sec: o.lifetime,

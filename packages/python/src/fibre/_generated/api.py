@@ -133,6 +133,9 @@ class SecretBinding(TypedDict):
     secret: str
     env: NotRequired[str]
     file: NotRequired[str]
+    read_only: NotRequired[bool]
+    allow: NotRequired[list[str]]
+    deny: NotRequired[list[str]]
 
 
 class Sandbox(TypedDict):

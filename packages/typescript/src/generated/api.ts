@@ -500,7 +500,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List secrets: names, modes, hosts, versions and times, never values */
+        /** List secrets: names, modes, hosts, rules, versions and times, never values */
         get: operations["getV1Secrets"];
         put?: never;
         /** Set a secret: create it, or replace its value (a new version; running sandboxes that use it get the new value at once). The value is never answered again */
@@ -526,7 +526,8 @@ export interface paths {
         delete: operations["deleteV1SecretsName"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Change where a protected secret goes or what it may be used for (read_only, allow, deny), without giving its value again; running sandboxes follow on their next request */
+        patch: operations["patchV1SecretsName"];
         trace?: never;
     };
     "/v1/webhooks": {
@@ -868,11 +869,14 @@ export interface components {
             };
             /** @description The stored secrets it gets as environment variables, by name (never their values) */
             secrets: string[];
-            /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills */
+            /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills, and the rules this sandbox narrowed it with */
             secret_bindings?: {
                 secret: string;
                 env?: string;
                 file?: string;
+                read_only?: boolean;
+                allow?: string[];
+                deny?: string[];
             }[];
             hostname: string;
             /** Format: uri */
@@ -1151,11 +1155,14 @@ export interface operations {
                             };
                             /** @description The stored secrets it gets as environment variables, by name (never their values) */
                             secrets: string[];
-                            /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills */
+                            /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills, and the rules this sandbox narrowed it with */
                             secret_bindings?: {
                                 secret: string;
                                 env?: string;
                                 file?: string;
+                                read_only?: boolean;
+                                allow?: string[];
+                                deny?: string[];
                             }[];
                             hostname: string;
                             /** Format: uri */
@@ -1228,6 +1235,12 @@ export interface operations {
                         secret: string;
                         env?: string;
                         file?: string;
+                        /** @description Only requests that read: GET, HEAD, OPTIONS, GraphQL queries and git's fetch. Fibre refuses the others instead of adding the key */
+                        read_only?: boolean;
+                        /** @description The requests the key is added to, as "METHODS PATH" rules, such as "GET /repos/acme/**" or "POST /v1/messages". With read_only, these are allowed as well */
+                        allow?: string[];
+                        /** @description Requests the key is never added to, such as "DELETE /**". A deny rule wins over an allow rule */
+                        deny?: string[];
                     })[];
                     secret_values?: {
                         name: string;
@@ -1235,6 +1248,12 @@ export interface operations {
                         hosts?: string[];
                         headers?: string[];
                         direct?: boolean;
+                        /** @description Only requests that read: GET, HEAD, OPTIONS, GraphQL queries and git's fetch. Fibre refuses the others instead of adding the key */
+                        read_only?: boolean;
+                        /** @description The requests the key is added to, as "METHODS PATH" rules, such as "GET /repos/acme/**" or "POST /v1/messages". With read_only, these are allowed as well */
+                        allow?: string[];
+                        /** @description Requests the key is never added to, such as "DELETE /**". A deny rule wins over an allow rule */
+                        deny?: string[];
                     }[];
                 };
             };
@@ -1275,11 +1294,14 @@ export interface operations {
                         };
                         /** @description The stored secrets it gets as environment variables, by name (never their values) */
                         secrets: string[];
-                        /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills */
+                        /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills, and the rules this sandbox narrowed it with */
                         secret_bindings?: {
                             secret: string;
                             env?: string;
                             file?: string;
+                            read_only?: boolean;
+                            allow?: string[];
+                            deny?: string[];
                         }[];
                         hostname: string;
                         /** Format: uri */
@@ -1369,11 +1391,14 @@ export interface operations {
                         };
                         /** @description The stored secrets it gets as environment variables, by name (never their values) */
                         secrets: string[];
-                        /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills */
+                        /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills, and the rules this sandbox narrowed it with */
                         secret_bindings?: {
                             secret: string;
                             env?: string;
                             file?: string;
+                            read_only?: boolean;
+                            allow?: string[];
+                            deny?: string[];
                         }[];
                         hostname: string;
                         /** Format: uri */
@@ -1497,11 +1522,14 @@ export interface operations {
                         };
                         /** @description The stored secrets it gets as environment variables, by name (never their values) */
                         secrets: string[];
-                        /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills */
+                        /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills, and the rules this sandbox narrowed it with */
                         secret_bindings?: {
                             secret: string;
                             env?: string;
                             file?: string;
+                            read_only?: boolean;
+                            allow?: string[];
+                            deny?: string[];
                         }[];
                         hostname: string;
                         /** Format: uri */
@@ -2565,6 +2593,18 @@ export interface operations {
                             /** @description Where a protected secret may be sent */
                             hosts: string[];
                             headers: string[];
+                            /** @description Only requests that read get the value: GET, HEAD, OPTIONS, GraphQL queries and git's fetch */
+                            read_only: boolean;
+                            /** @description The requests the value is added to, as "METHODS PATH" rules; empty: any request (or, with read_only, the reading ones) */
+                            allow: string[];
+                            /** @description Requests the value is never added to; a deny rule wins */
+                            deny: string[];
+                            /** @description The rules this sandbox narrowed a stored secret with when it was made: a request must pass these and the secret's own */
+                            narrowed_to: {
+                                read_only: boolean;
+                                allow: string[];
+                                deny: string[];
+                            } | null;
                             /**
                              * @description organization: a stored secret; sandbox: given to this sandbox alone when it was made (secret_values)
                              * @enum {string}
@@ -2574,7 +2614,7 @@ export interface operations {
                             blocked: boolean;
                             /** @description Requests of this sandbox the value was added to */
                             requests: number;
-                            /** @description Requests refused because the stand-in was sent where the value is not added (a URL, another header, another host) */
+                            /** @description Requests refused: outside what the secret may be used for here, or with the stand-in where the value is not added (a URL, another header, another host) */
                             refused: number;
                             last_used_at: string | null;
                         } & {
@@ -3196,6 +3236,12 @@ export interface operations {
                             hosts: string[];
                             /** @description Header names of its own a protected secret is also added in, beside the common credential headers */
                             headers: string[];
+                            /** @description Only requests that read get the value: GET, HEAD, OPTIONS, GraphQL queries and git's fetch */
+                            read_only: boolean;
+                            /** @description The requests the value is added to, as "METHODS PATH" rules; empty: any request (or, with read_only, the reading ones) */
+                            allow: string[];
+                            /** @description Requests the value is never added to; a deny rule wins */
+                            deny: string[];
                             version: number;
                             /** @description When a sandbox last sent it (protected secrets) */
                             last_used_at: string | null;
@@ -3238,6 +3284,12 @@ export interface operations {
                     headers?: string[];
                     /** @description The value itself inside the sandbox, as an environment variable (a database password, an SSH key) */
                     direct?: boolean;
+                    /** @description Only requests that read: GET, HEAD, OPTIONS, GraphQL queries and git's fetch. Fibre refuses the others instead of adding the key */
+                    read_only?: boolean;
+                    /** @description The requests the key is added to, as "METHODS PATH" rules, such as "GET /repos/acme/**" or "POST /v1/messages". With read_only, these are allowed as well */
+                    allow?: string[];
+                    /** @description Requests the key is never added to, such as "DELETE /**". A deny rule wins over an allow rule */
+                    deny?: string[];
                 };
             };
         };
@@ -3259,6 +3311,12 @@ export interface operations {
                         hosts: string[];
                         /** @description Header names of its own a protected secret is also added in, beside the common credential headers */
                         headers: string[];
+                        /** @description Only requests that read get the value: GET, HEAD, OPTIONS, GraphQL queries and git's fetch */
+                        read_only: boolean;
+                        /** @description The requests the value is added to, as "METHODS PATH" rules; empty: any request (or, with read_only, the reading ones) */
+                        allow: string[];
+                        /** @description Requests the value is never added to; a deny rule wins */
+                        deny: string[];
                         version: number;
                         /** @description When a sandbox last sent it (protected secrets) */
                         last_used_at: string | null;
@@ -3308,6 +3366,12 @@ export interface operations {
                         hosts: string[];
                         /** @description Header names of its own a protected secret is also added in, beside the common credential headers */
                         headers: string[];
+                        /** @description Only requests that read get the value: GET, HEAD, OPTIONS, GraphQL queries and git's fetch */
+                        read_only: boolean;
+                        /** @description The requests the value is added to, as "METHODS PATH" rules; empty: any request (or, with read_only, the reading ones) */
+                        allow: string[];
+                        /** @description Requests the value is never added to; a deny rule wins */
+                        deny: string[];
                         version: number;
                         /** @description When a sandbox last sent it (protected secrets) */
                         last_used_at: string | null;
@@ -3350,6 +3414,76 @@ export interface operations {
                         name: string;
                         /** @constant */
                         deleted: true;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    patchV1SecretsName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Where the secret may be sent (api.example.com, or *.example.com for its subdomains). The sandbox holds a stand-in; Fibre adds the value to requests to these hosts only. Well-known names know theirs */
+                    hosts?: string[];
+                    /** @description Header names the service takes this key in, when it is not Authorization, x-api-key or another common one (for example x-shopify-access-token). Fibre adds the value there too */
+                    headers?: string[];
+                    /** @description Only requests that read: GET, HEAD, OPTIONS, GraphQL queries and git's fetch. Fibre refuses the others instead of adding the key */
+                    read_only?: boolean;
+                    /** @description The requests the key is added to, as "METHODS PATH" rules, such as "GET /repos/acme/**" or "POST /v1/messages". With read_only, these are allowed as well */
+                    allow?: string[];
+                    /** @description Requests the key is never added to, such as "DELETE /**". A deny rule wins over an allow rule */
+                    deny?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        /**
+                         * @description protected: the sandbox holds a stand-in and Fibre adds the value to requests to its hosts; direct: the value is in the sandbox
+                         * @enum {string}
+                         */
+                        mode: "protected" | "direct";
+                        /** @description Where a protected secret may be sent */
+                        hosts: string[];
+                        /** @description Header names of its own a protected secret is also added in, beside the common credential headers */
+                        headers: string[];
+                        /** @description Only requests that read get the value: GET, HEAD, OPTIONS, GraphQL queries and git's fetch */
+                        read_only: boolean;
+                        /** @description The requests the value is added to, as "METHODS PATH" rules; empty: any request (or, with read_only, the reading ones) */
+                        allow: string[];
+                        /** @description Requests the value is never added to; a deny rule wins */
+                        deny: string[];
+                        version: number;
+                        /** @description When a sandbox last sent it (protected secrets) */
+                        last_used_at: string | null;
+                        created_at: string;
+                        updated_at: string;
                     } & {
                         [key: string]: unknown;
                     };

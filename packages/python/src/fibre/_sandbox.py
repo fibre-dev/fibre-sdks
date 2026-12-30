@@ -71,9 +71,12 @@ class Sandbox:
         :param secrets: stored secrets (``Secret.set``) every command in it gets as environment variables, by name;
             ``{"secret": NAME, "env": VAR}`` gives one under another variable's name, ``{"secret": NAME, "file": PATH}``
             as a file at an absolute path, readable by the sandbox's user alone (an SSH key, a ``.npmrc``).
+            ``"read_only"``, ``"allow"`` and ``"deny"`` in such a dict narrow what this sandbox may use the secret
+            for: a request must pass these rules and the stored secret's own.
         :param secret_values: secrets for this sandbox alone, never stored with your account's (each of your users'
             sandboxes gets that user's own keys): ``{"name": ..., "value": ..., "hosts": [...]}`` protected to its
-            hosts, or ``"direct": True``. Gone with the sandbox.
+            hosts (with ``"read_only"``, ``"allow"``, ``"deny"`` for what it may be used for), or ``"direct": True``.
+            Gone with the sandbox.
             Only the names are kept with the sandbox; the values are read at each start. Prefer ``secrets`` on the one
             command that needs a secret.
         :param labels: your own labels, to find it again with ``Sandbox.list(labels=…)``.
@@ -210,8 +213,9 @@ class Sandbox:
     def list_secrets(self) -> builtins.list[dict[str, Any]]:
         """
         This sandbox's secrets: how each is kept (``mode``: protected or direct), where it may go (``hosts``), whether
-        it is ``blocked`` here, and how many of the sandbox's requests used it (``requests``) or were ``refused``.
-        Never a value.
+        it is ``blocked`` here, what it may be used for (``read_only``, ``allow``, ``deny``, and ``narrowed_to`` for
+        the rules this sandbox narrowed it with), and how many of the sandbox's requests used it (``requests``) or
+        were ``refused``. Never a value.
         """
         return builtins.list(self._client.json("GET", _core.path("v1", "sandboxes", self.id, "secrets"))["secrets"])
 
@@ -569,7 +573,8 @@ class Secret:
 
     @classmethod
     def set(cls, name: str, value: str, *, hosts: builtins.list[str] | None = None, headers: builtins.list[str] | None = None,
-            direct: bool = False, client: Fibre | None = None) -> Secret:
+            direct: bool = False, read_only: bool | None = None, allow: builtins.list[str] | None = None,
+            deny: builtins.list[str] | None = None, client: Fibre | None = None) -> Secret:
         """
         Set a secret: create it, or replace its value (a new version; running sandboxes that use it get the new value
         at once). Names are UPPER_SNAKE_CASE. A new secret is protected: give its ``hosts``, or leave them out for a
@@ -580,6 +585,12 @@ class Secret:
         :param headers: header names the service takes this key in, when it is not ``Authorization``, ``x-api-key``
             or another common one.
         :param direct: the value itself inside the sandbox, for a database password or an SSH key.
+        :param read_only: add the value only to requests that read: GET, HEAD, OPTIONS, GraphQL queries and git's
+            fetch. Fibre answers the others itself, with what to change.
+        :param allow: the requests the value is added to, as ``"METHODS PATH"`` rules: ``"POST /v1/messages"``,
+            ``"GET /repos/acme/**"`` (``*`` stays inside one path segment, ``**`` crosses them). With ``read_only``,
+            these are allowed as well.
+        :param deny: requests the value is never added to, such as ``"DELETE /**"``. A deny rule wins.
         """
         c = client or default_client()
         body: dict[str, Any] = {"name": name, "value": value}
@@ -589,7 +600,31 @@ class Secret:
             body["headers"] = builtins.list(headers)
         if direct:
             body["direct"] = True
+        if read_only is not None:
+            body["read_only"] = read_only
+        if allow is not None:
+            body["allow"] = builtins.list(allow)
+        if deny is not None:
+            body["deny"] = builtins.list(deny)
         return cls(c, c.json("POST", "/v1/secrets", json=body))
+
+    @staticmethod
+    def _changes(hosts: builtins.list[str] | None, headers: builtins.list[str] | None, read_only: bool | None,
+                 allow: builtins.list[str] | None, deny: builtins.list[str] | None) -> dict[str, Any]:
+        given = {"hosts": hosts, "headers": headers, "read_only": read_only, "allow": allow, "deny": deny}
+        return {k: (builtins.list(v) if isinstance(v, (builtins.list, tuple)) else v) for k, v in given.items() if v is not None}
+
+    @classmethod
+    def update(cls, name: str, *, hosts: builtins.list[str] | None = None, headers: builtins.list[str] | None = None,
+               read_only: bool | None = None, allow: builtins.list[str] | None = None, deny: builtins.list[str] | None = None,
+               client: Fibre | None = None) -> Secret:
+        """
+        Change what a protected secret may be used for, or where it goes, without giving its value again. Each
+        argument given replaces what the secret has (``allow=[]`` takes its allow rules off); the others stay. Running
+        sandboxes follow on their next request.
+        """
+        c = client or default_client()
+        return cls(c, c.json("PATCH", _core.path("v1", "secrets", name), json=cls._changes(hosts, headers, read_only, allow, deny)))
 
     @classmethod
     def get(cls, name: str, *, client: Fibre | None = None) -> Secret:
@@ -625,6 +660,21 @@ class Secret:
     def headers(self) -> builtins.list[str]:
         """Header names of its own a protected secret is also added in."""
         return builtins.list(self._data.get("headers") or [])
+
+    @property
+    def read_only(self) -> bool:
+        """Do only requests that read get the value?"""
+        return bool(self._data.get("read_only"))
+
+    @property
+    def allow(self) -> builtins.list[str]:
+        """The requests the value is added to; empty: any request, or with ``read_only`` the reading ones."""
+        return builtins.list(self._data.get("allow") or [])
+
+    @property
+    def deny(self) -> builtins.list[str]:
+        """Requests the value is never added to."""
+        return builtins.list(self._data.get("deny") or [])
 
     @property
     def last_used_at(self) -> datetime | None:

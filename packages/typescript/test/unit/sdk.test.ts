@@ -292,6 +292,34 @@ describe("sandboxes and files", () => {
     expect([f.calls[7].method, f.calls[7].url.pathname]).toEqual(["GET", `/v1/sandboxes/${SBX.id}/secrets`]);
     expect([mine[0].name, mine[0].requests, mine[0].refused, mine[0].blocked]).toEqual(["STRIPE_SECRET_KEY", 7, 1, false]);
   });
+  it("what a secret may be used for: rules on set, update without the value, a sandbox narrowing them", async () => {
+    const base = { name: "GITHUB_TOKEN", mode: "protected", hosts: ["github.com", "api.github.com"], headers: [], version: 1, last_used_at: null, created_at: "2026-12-30T09:00:00Z", updated_at: "2026-12-30T09:00:00Z" };
+    const ro = { ...base, read_only: true, allow: ["POST /repos/acme/app/issues"], deny: [] };
+    const f = fake([{ status: 201, json: ro }, { json: { ...ro, read_only: false, allow: [], deny: ["DELETE /**"] } }, { json: { ...ro, allow: [] } }, { json: SBX }]);
+    const c = f.client();
+    const s = await Secret.set("GITHUB_TOKEN", "ghp_1", { readOnly: true, allow: ["POST /repos/acme/app/issues"] }, c);
+    expect(JSON.parse(f.calls[0].body as string)).toEqual({ name: "GITHUB_TOKEN", value: "ghp_1", read_only: true, allow: ["POST /repos/acme/app/issues"] });
+    expect([s.readOnly, s.allow, s.deny]).toEqual([true, ["POST /repos/acme/app/issues"], []]);
+    // each field given replaces; the value is never sent
+    const u = await Secret.update("GITHUB_TOKEN", { readOnly: false, allow: [], deny: ["DELETE /**"] }, c);
+    expect([f.calls[1].method, f.calls[1].url.pathname, JSON.parse(f.calls[1].body as string)]).toEqual(["PATCH", "/v1/secrets/GITHUB_TOKEN", { read_only: false, allow: [], deny: ["DELETE /**"] }]);
+    expect([u.readOnly, u.allow, u.deny]).toEqual([false, [], ["DELETE /**"]]);
+    await s.update({ allow: [] });
+    expect(JSON.parse(f.calls[2].body as string)).toEqual({ allow: [] });
+    expect([s.readOnly, s.allow]).toEqual([true, []]);
+    // a secret from before rules existed answers none
+    expect([new Secret(c, base as any).readOnly, new Secret(c, base as any).allow, new Secret(c, base as any).deny]).toEqual([false, [], []]);
+    await Sandbox.create(
+      {
+        secrets: ["A", { secret: "GITHUB_TOKEN", readOnly: true, deny: ["* /repos/acme/secret/**"] }],
+        secretValues: [{ name: "USER_KEY", value: "u", hosts: ["api.example.com"], allow: ["POST /v1/messages"], readOnly: false }],
+      },
+      c,
+    );
+    const sent = JSON.parse(f.calls[3].body as string);
+    expect(sent.secrets).toEqual(["A", { secret: "GITHUB_TOKEN", read_only: true, deny: ["* /repos/acme/secret/**"] }]);
+    expect(sent.secret_values).toEqual([{ name: "USER_KEY", value: "u", hosts: ["api.example.com"], allow: ["POST /v1/messages"], read_only: false }]);
+  });
   it("lifetime: none means kept until deleted; update sets one or removes it with null", async () => {
     const f = fake([{ json: { ...SBX, expires_at: null } }, { json: SBX }, { json: { ...SBX, expires_at: null } }, { json: SBX }]);
     const sbx = await Sandbox.create({}, f.client());

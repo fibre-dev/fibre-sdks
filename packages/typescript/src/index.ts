@@ -3,7 +3,7 @@ export { Sandbox, type SandboxCreateOptions, type SandboxListOptions, type Spawn
 export { Command } from "./command.js";
 export { Files, type FileContent } from "./files.js";
 export { Snapshot } from "./snapshot.js";
-export { Secret, type SandboxSecret, type SecretBinding, type SecretData, type SecretValue, type SetSecretOptions } from "./secret.js";
+export { Secret, type SandboxSecret, type SecretBinding, type SecretData, type SecretRules, type SecretValue, type SetSecretOptions, type UpdateSecretOptions } from "./secret.js";
 export {
   FibreError,
   ValidationError,

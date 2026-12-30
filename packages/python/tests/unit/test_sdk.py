@@ -338,6 +338,30 @@ def test_secrets_named_on_create_and_on_a_command_and_set_list_get_delete() -> N
 
 
 
+def test_what_a_secret_may_be_used_for_rules_on_set_update_without_the_value_and_a_sandbox_narrowing_them() -> None:
+    base = {"name": "GITHUB_TOKEN", "mode": "protected", "hosts": ["github.com", "api.github.com"], "headers": [], "version": 1,
+            "last_used_at": None, "created_at": "2026-12-30T09:00:00Z", "updated_at": "2026-12-30T09:00:00Z"}
+    ro = {**base, "read_only": True, "allow": ["POST /repos/acme/app/issues"], "deny": []}
+    fake = Fake([(201, ro), {**ro, "read_only": False, "allow": [], "deny": ["DELETE /**"]}, SBX])
+    c = fake.client()
+    s = Secret.set("GITHUB_TOKEN", "ghp_1", read_only=True, allow=["POST /repos/acme/app/issues"], client=c)
+    assert json.loads(fake.calls[0].content) == {"name": "GITHUB_TOKEN", "value": "ghp_1", "read_only": True, "allow": ["POST /repos/acme/app/issues"]}
+    assert (s.read_only, s.allow, s.deny) == (True, ["POST /repos/acme/app/issues"], [])
+    # each argument given replaces, an empty list included; the value is never sent
+    u = Secret.update("GITHUB_TOKEN", read_only=False, allow=[], deny=["DELETE /**"], client=c)
+    assert (fake.calls[1].method, fake.calls[1].url.path) == ("PATCH", "/v1/secrets/GITHUB_TOKEN")
+    assert json.loads(fake.calls[1].content) == {"read_only": False, "allow": [], "deny": ["DELETE /**"]}
+    assert (u.read_only, u.allow, u.deny) == (False, [], ["DELETE /**"])
+    # a secret from before rules existed answers none
+    old = Secret(c, base)
+    assert (old.read_only, old.allow, old.deny) == (False, [], [])
+    Sandbox.create(secrets=["A", {"secret": "GITHUB_TOKEN", "read_only": True, "deny": ["* /repos/acme/secret/**"]}],
+                   secret_values=[{"name": "USER_KEY", "value": "u", "hosts": ["api.example.com"], "allow": ["POST /v1/messages"]}], client=c)
+    sent = json.loads(fake.calls[2].content)
+    assert sent["secrets"] == ["A", {"secret": "GITHUB_TOKEN", "read_only": True, "deny": ["* /repos/acme/secret/**"]}]
+    assert sent["secret_values"] == [{"name": "USER_KEY", "value": "u", "hosts": ["api.example.com"], "allow": ["POST /v1/messages"]}]
+
+
 def test_protected_secrets_hosts_headers_direct_and_block_on_a_sandbox() -> None:
     prot = {"name": "STRIPE_SECRET_KEY", "mode": "protected", "hosts": ["api.stripe.com"], "headers": [], "version": 1,
             "last_used_at": "2026-12-30T10:00:00Z", "created_at": "2026-12-30T09:00:00Z", "updated_at": "2026-12-30T09:00:00Z"}
