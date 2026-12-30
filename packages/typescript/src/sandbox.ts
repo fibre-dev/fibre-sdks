@@ -3,7 +3,7 @@ import { Command, ndjson } from "./command.js";
 import { Files } from "./files.js";
 import { Snapshot } from "./snapshot.js";
 import { ConnectionError, TimeoutError } from "./errors.js";
-import type { SandboxSecret, SecretBinding } from "./secret.js";
+import type { SandboxSecret, SecretBinding, SecretValue } from "./secret.js";
 import type { BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, Need, Runtime, SandboxData, Size, SnapshotData } from "./types.js";
 
 export interface SandboxCreateOptions {
@@ -30,6 +30,11 @@ export interface SandboxCreateOptions {
    * file at an absolute path, readable by the sandbox's user alone (an SSH key, a `.npmrc`).
    */
   secrets?: SecretBinding[];
+  /**
+   * Secrets for this sandbox alone, never stored with your account's: each of your users' sandboxes gets that
+   * user's own keys. Protected to their `hosts` (the sandbox holds a stand-in), or `direct`. Gone with the sandbox.
+   */
+  secretValues?: SecretValue[];
   /** Your own labels, to find it again with `Sandbox.list({ labels })`. */
   labels?: Record<string, string>;
   /** Seconds without activity before it sleeps (300); `0` never sleeps. */
@@ -120,6 +125,7 @@ export class Sandbox {
       init: o.init,
       env_vars: o.env,
       secrets: o.secrets,
+      secret_values: o.secretValues,
       labels: o.labels,
       idle_timeout_sec: o.idleTimeout,
       lifetime_sec: o.lifetime,

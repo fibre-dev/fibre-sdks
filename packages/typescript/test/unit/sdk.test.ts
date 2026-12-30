@@ -283,6 +283,11 @@ describe("sandboxes and files", () => {
     await sbx.unblockSecret("STRIPE_SECRET_KEY");
     expect([f.calls[5].method, f.calls[5].url.pathname]).toEqual(["POST", `/v1/sandboxes/${SBX.id}/secrets/STRIPE_SECRET_KEY/block`]);
     expect([f.calls[6].method, f.calls[6].url.pathname]).toEqual(["DELETE", `/v1/sandboxes/${SBX.id}/secrets/STRIPE_SECRET_KEY/block`]);
+    const g = fake([{ json: SBX }]);
+    await Sandbox.create({ secrets: ["A", { secret: "B", env: "C" }, { secret: "K", file: "/home/user/k" }], secretValues: [{ name: "USER_KEY", value: "u", hosts: ["api.example.com"] }] }, g.client());
+    const sent = JSON.parse(g.calls[0].body as string);
+    expect(sent.secrets).toEqual(["A", { secret: "B", env: "C" }, { secret: "K", file: "/home/user/k" }]);
+    expect(sent.secret_values).toEqual([{ name: "USER_KEY", value: "u", hosts: ["api.example.com"] }]);
     const mine = await sbx.listSecrets();
     expect([f.calls[7].method, f.calls[7].url.pathname]).toEqual(["GET", `/v1/sandboxes/${SBX.id}/secrets`]);
     expect([mine[0].name, mine[0].requests, mine[0].refused, mine[0].blocked]).toEqual(["STRIPE_SECRET_KEY", 7, 1, false]);

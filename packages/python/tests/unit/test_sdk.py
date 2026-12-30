@@ -364,6 +364,12 @@ def test_protected_secrets_hosts_headers_direct_and_block_on_a_sandbox() -> None
     sbx.unblock_secret("STRIPE_SECRET_KEY")
     assert (fake.calls[5].method, fake.calls[5].url.path) == ("POST", f"/v1/sandboxes/{SBX['id']}/secrets/STRIPE_SECRET_KEY/block")
     assert (fake.calls[6].method, fake.calls[6].url.path) == ("DELETE", f"/v1/sandboxes/{SBX['id']}/secrets/STRIPE_SECRET_KEY/block")
+    g = Fake([SBX])
+    Sandbox.create(secrets=["A", {"secret": "B", "env": "C"}, {"secret": "K", "file": "/home/user/k"}],
+                   secret_values=[{"name": "USER_KEY", "value": "u", "hosts": ["api.example.com"]}], client=g.client())
+    sent = json.loads(g.calls[0].content)
+    assert sent["secrets"] == ["A", {"secret": "B", "env": "C"}, {"secret": "K", "file": "/home/user/k"}]
+    assert sent["secret_values"] == [{"name": "USER_KEY", "value": "u", "hosts": ["api.example.com"]}]
     mine = sbx.list_secrets()
     assert (fake.calls[7].method, fake.calls[7].url.path) == ("GET", f"/v1/sandboxes/{SBX['id']}/secrets")
     assert (mine[0]["name"], mine[0]["requests"], mine[0]["refused"], mine[0]["blocked"]) == ("STRIPE_SECRET_KEY", 7, 1, False)

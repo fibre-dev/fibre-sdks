@@ -213,6 +213,28 @@ def test_a_protected_secret_stand_in_inside_value_at_the_service_block_and_unblo
         secret.delete()
 
 
+def test_a_sandboxs_own_secret_another_name_and_a_file() -> None:
+    stamp = int(time.time() * 1000)
+    stored, file_value, own = f"SDK_PY_F_{stamp}", f"file-value-{stamp}", f"ownvalue{stamp}abcdefgh"
+    secret = Secret.set(stored, file_value, direct=True)
+    try:
+        with Sandbox.create(
+            secrets=[{"secret": stored, "env": "RENAMED"}, {"secret": stored, "file": "/home/user/.config/sdk-test/key"}],
+            secret_values=[{"name": "USER_OWN_KEY", "value": own, "hosts": ["httpbin.org"]}],
+            labels=LABELS,
+            lifetime=600,
+        ) as named:
+            assert named.run(f'echo "$RENAMED"; printenv {stored} || echo absent').stdout == f"{file_value}\nabsent\n"
+            assert named.run("cat /home/user/.config/sdk-test/key; stat -c ' %a' /home/user/.config/sdk-test/key").stdout == f"{file_value} 600\n"
+            assert named.run("printenv USER_OWN_KEY").stdout.startswith("fibre-standin-")
+            code = named.run(f'curl -s -m 20 -o /dev/null -w "%{{http_code}}" -u "user:$USER_OWN_KEY" https://httpbin.org/basic-auth/user/{own}').stdout.strip()
+            assert code == "200"
+            assert any(s["name"] == "USER_OWN_KEY" and s["mode"] == "protected" for s in named.list_secrets())
+            assert "USER_OWN_KEY" not in [s.name for s in Secret.list()]
+    finally:
+        secret.delete()
+
+
 def test_deletes_it(sbx: Sandbox) -> None:
     sbx.delete()
     with pytest.raises(NotFoundError):

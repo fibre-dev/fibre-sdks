@@ -44,6 +44,7 @@ class Sandbox:
         init: str | None = None,
         env: dict[str, str] | None = None,
         secrets: builtins.list[str | dict[str, str]] | None = None,
+        secret_values: builtins.list[dict[str, Any]] | None = None,
         labels: dict[str, str] | None = None,
         idle_timeout: int | None = None,
         lifetime: int | None = None,
@@ -70,6 +71,9 @@ class Sandbox:
         :param secrets: stored secrets (``Secret.set``) every command in it gets as environment variables, by name;
             ``{"secret": NAME, "env": VAR}`` gives one under another variable's name, ``{"secret": NAME, "file": PATH}``
             as a file at an absolute path, readable by the sandbox's user alone (an SSH key, a ``.npmrc``).
+        :param secret_values: secrets for this sandbox alone, never stored with your account's (each of your users'
+            sandboxes gets that user's own keys): ``{"name": ..., "value": ..., "hosts": [...]}`` protected to its
+            hosts, or ``"direct": True``. Gone with the sandbox.
             Only the names are kept with the sandbox; the values are read at each start. Prefer ``secrets`` on the one
             command that needs a secret.
         :param labels: your own labels, to find it again with ``Sandbox.list(labels=…)``.
@@ -88,7 +92,7 @@ class Sandbox:
         :param timeout: seconds to wait for the answer (300): a first start of an image can take a while.
         """
         c = client or default_client()
-        body = _core.create_body(image=image, size=size, runtime=runtime, needs=needs, init=init, env=env, secrets=secrets, labels=labels, idle_timeout=idle_timeout,
+        body = _core.create_body(image=image, size=size, runtime=runtime, needs=needs, init=init, env=env, secrets=secrets, secret_values=secret_values, labels=labels, idle_timeout=idle_timeout,
                                  lifetime=lifetime, exposed_port=exposed_port, public_ports=public_ports, snapshot=snapshot, network=network, entrypoint=entrypoint, ready=ready)
         # the same key on a retry returns the first sandbox instead of making a second one. A 503 is not retried: it can
         # be a start that failed for good (a port that never opened), not a busy platform

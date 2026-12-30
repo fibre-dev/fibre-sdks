@@ -37,6 +37,16 @@ export interface SandboxSecret {
  */
 export type SecretBinding = string | { secret: string; env?: string; file?: string };
 
+/**
+ * A secret for one sandbox alone, given when it is created and never stored with your account's secrets: for a
+ * product that gives each of its users a sandbox with that user's own keys. Kept as a stored secret would be:
+ * protected to its `hosts` (a well-known name knows its own), or `direct`. It is gone with the sandbox.
+ */
+export interface SecretValue extends SetSecretOptions {
+  name: string;
+  value: string;
+}
+
 /** How a secret is kept from the code that uses it. */
 export interface SetSecretOptions {
   /**

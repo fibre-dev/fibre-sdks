@@ -172,6 +172,33 @@ describe.skipIf(!live)("the SDK against a real API", { timeout: 300_000 }, () =>
     }
   });
 
+  it("a sandbox's own secret, a secret under another name and a secret as a file", async () => {
+    const stamp = Date.now();
+    const stored = `SDK_TEST_F_${stamp}`, fileValue = `file-value-${stamp}`, own = `ownvalue${stamp}abcdefgh`;
+    const secret = await Secret.set(stored, fileValue, { direct: true });
+    try {
+      const named = await Sandbox.create({
+        secrets: [{ secret: stored, env: "RENAMED" }, { secret: stored, file: "/home/user/.config/sdk-test/key" }],
+        secretValues: [{ name: "USER_OWN_KEY", value: own, hosts: ["httpbin.org"] }],
+        labels,
+        lifetime: 600,
+      });
+      try {
+        expect((await named.run(`echo "$RENAMED"; printenv ${stored} || echo absent`)).stdout).toBe(`${fileValue}\nabsent\n`);
+        expect((await named.run("cat /home/user/.config/sdk-test/key; stat -c ' %a' /home/user/.config/sdk-test/key")).stdout).toBe(`${fileValue} 600\n`);
+        expect((await named.run("printenv USER_OWN_KEY")).stdout).toMatch(/^fibre-standin-/);
+        expect((await named.run(`curl -s -m 20 -o /dev/null -w "%{http_code}" -u "user:$USER_OWN_KEY" https://httpbin.org/basic-auth/user/${own}`)).stdout.trim()).toBe("200");
+        const mine = await named.listSecrets();
+        expect(mine.find((s) => s.name === "USER_OWN_KEY")).toMatchObject({ mode: "protected", hosts: ["httpbin.org"] });
+        expect((await Secret.list()).some((s) => s.name === "USER_OWN_KEY")).toBe(false);
+      } finally {
+        await named.delete();
+      }
+    } finally {
+      await secret.delete();
+    }
+  });
+
   it("deletes it", async () => {
     await sbx.delete();
     await expect(Sandbox.get(sbx.id)).rejects.toBeInstanceOf(NotFoundError);
