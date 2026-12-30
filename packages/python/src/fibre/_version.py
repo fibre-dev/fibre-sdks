@@ -1,2 +1,2 @@
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 """The SDK's version, sent in the user agent (kept equal to pyproject.toml's by a test)."""
