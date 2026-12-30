@@ -15,6 +15,21 @@ export interface SecretData {
   updated_at: string;
 }
 
+/** One secret as one sandbox has it: how it is kept, and how that sandbox has used it. */
+export interface SandboxSecret {
+  name: string;
+  mode: "protected" | "direct";
+  hosts: string[];
+  headers: string[];
+  /** Taken away from this sandbox with `blockSecret`. */
+  blocked: boolean;
+  /** Requests of this sandbox the value was added to. */
+  requests: number;
+  /** Requests refused because the stand-in was sent where the value is not added (a URL, another header, another host). */
+  refused: number;
+  last_used_at: string | null;
+}
+
 /** How a secret is kept from the code that uses it. */
 export interface SetSecretOptions {
   /**

@@ -263,7 +263,8 @@ describe("sandboxes and files", () => {
     const prot = { name: "STRIPE_SECRET_KEY", mode: "protected", hosts: ["api.stripe.com"], headers: [], version: 1, last_used_at: "2026-12-30T10:00:00Z", created_at: "2026-12-30T09:00:00Z", updated_at: "2026-12-30T09:00:00Z" };
     const shop = { ...prot, name: "SHOP_TOKEN", hosts: ["acme.myshopify.com"], headers: ["x-shopify-access-token"], last_used_at: null };
     const direct = { ...prot, name: "DATABASE_URL", mode: "direct", hosts: [], last_used_at: null };
-    const f = fake([{ status: 201, json: prot }, { status: 201, json: shop }, { status: 201, json: direct }, { status: 201, json: prot }, { json: SBX }, { json: { blocked: true } }, { json: { blocked: false } }]);
+    const used = { name: "STRIPE_SECRET_KEY", mode: "protected", hosts: ["api.stripe.com"], headers: [], blocked: false, requests: 7, refused: 1, last_used_at: "2026-12-30T10:00:00Z" };
+    const f = fake([{ status: 201, json: prot }, { status: 201, json: shop }, { status: 201, json: direct }, { status: 201, json: prot }, { json: SBX }, { json: { blocked: true } }, { json: { blocked: false } }, { json: { id: SBX.id, secrets: [used] } }]);
     const c = f.client();
     const a = await Secret.set("STRIPE_SECRET_KEY", "sk_live_1", { hosts: ["api.stripe.com"] }, c);
     expect(JSON.parse(f.calls[0].body as string)).toEqual({ name: "STRIPE_SECRET_KEY", value: "sk_live_1", hosts: ["api.stripe.com"] });
@@ -282,6 +283,9 @@ describe("sandboxes and files", () => {
     await sbx.unblockSecret("STRIPE_SECRET_KEY");
     expect([f.calls[5].method, f.calls[5].url.pathname]).toEqual(["POST", `/v1/sandboxes/${SBX.id}/secrets/STRIPE_SECRET_KEY/block`]);
     expect([f.calls[6].method, f.calls[6].url.pathname]).toEqual(["DELETE", `/v1/sandboxes/${SBX.id}/secrets/STRIPE_SECRET_KEY/block`]);
+    const mine = await sbx.listSecrets();
+    expect([f.calls[7].method, f.calls[7].url.pathname]).toEqual(["GET", `/v1/sandboxes/${SBX.id}/secrets`]);
+    expect([mine[0].name, mine[0].requests, mine[0].refused, mine[0].blocked]).toEqual(["STRIPE_SECRET_KEY", 7, 1, false]);
   });
   it("lifetime: none means kept until deleted; update sets one or removes it with null", async () => {
     const f = fake([{ json: { ...SBX, expires_at: null } }, { json: SBX }, { json: { ...SBX, expires_at: null } }, { json: SBX }]);

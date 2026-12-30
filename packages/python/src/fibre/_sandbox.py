@@ -201,6 +201,14 @@ class Sandbox:
         self._data = {**self._data, **self._client.json("PATCH", _core.path("v1", "sandboxes", self.id), json=body)}
         return self
 
+    def list_secrets(self) -> builtins.list[dict[str, Any]]:
+        """
+        This sandbox's secrets: how each is kept (``mode``: protected or direct), where it may go (``hosts``), whether
+        it is ``blocked`` here, and how many of the sandbox's requests used it (``requests``) or were ``refused``.
+        Never a value.
+        """
+        return builtins.list(self._client.json("GET", _core.path("v1", "sandboxes", self.id, "secrets"))["secrets"])
+
     def block_secret(self, name: str) -> None:
         """
         Take a protected secret away from this sandbox, at once: its requests no longer get the value, and neither do

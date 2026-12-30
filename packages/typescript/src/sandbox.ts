@@ -3,6 +3,7 @@ import { Command, ndjson } from "./command.js";
 import { Files } from "./files.js";
 import { Snapshot } from "./snapshot.js";
 import { ConnectionError, TimeoutError } from "./errors.js";
+import type { SandboxSecret } from "./secret.js";
 import type { BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, Need, Runtime, SandboxData, Size, SnapshotData } from "./types.js";
 
 export interface SandboxCreateOptions {
@@ -219,6 +220,14 @@ export class Sandbox {
     const body = { lifetime_sec: o.lifetime, idle_timeout_sec: o.idleTimeout, labels: o.labels, public_ports: o.publicPorts, size: o.size, restart: o.restart };
     this.#data = { ...this.#data, ...(await this.#client.json<SandboxData>("PATCH", `/v1/sandboxes/${this.id}`, { body })) };
     return this;
+  }
+
+  /**
+   * This sandbox's secrets: how each is kept (protected or direct), where it may go, whether it is blocked here, and
+   * how many of the sandbox's requests used it or were refused. Never a value.
+   */
+  async listSecrets(): Promise<SandboxSecret[]> {
+    return (await this.#client.json<{ secrets: SandboxSecret[] }>("GET", `/v1/sandboxes/${this.id}/secrets`)).secrets;
   }
 
   /**
