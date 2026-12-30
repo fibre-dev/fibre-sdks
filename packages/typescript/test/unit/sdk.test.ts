@@ -320,6 +320,30 @@ describe("sandboxes and files", () => {
     expect(sent.secrets).toEqual(["A", { secret: "GITHUB_TOKEN", read_only: true, deny: ["* /repos/acme/secret/**"] }]);
     expect(sent.secret_values).toEqual([{ name: "USER_KEY", value: "u", hosts: ["api.example.com"], allow: ["POST /v1/messages"], read_only: false }]);
   });
+  it("caps: the most requests a sandbox may send with a secret, set, read and taken off", async () => {
+    const base = { name: "OPENAI_API_KEY", mode: "protected", hosts: ["api.openai.com"], headers: [], read_only: false, allow: [], deny: [], version: 1, last_used_at: null, created_at: "2026-12-30T09:00:00Z", updated_at: "2026-12-30T09:00:00Z" };
+    const f = fake([{ status: 201, json: { ...base, per_minute: 60, per_day: 5000 } }, { json: { ...base, per_minute: null, per_day: 5000 } }, { json: SBX }]);
+    const c = f.client();
+    const s = await Secret.set("OPENAI_API_KEY", "sk-1", { perMinute: 60, perDay: 5000 }, c);
+    expect(JSON.parse(f.calls[0].body as string)).toEqual({ name: "OPENAI_API_KEY", value: "sk-1", per_minute: 60, per_day: 5000 });
+    expect([s.perMinute, s.perDay]).toEqual([60, 5000]);
+    await s.update({ perMinute: null });
+    expect(JSON.parse(f.calls[1].body as string)).toEqual({ per_minute: null });
+    expect([s.perMinute, s.perDay]).toEqual([null, 5000]);
+    await Sandbox.create({ secrets: [{ secret: "OPENAI_API_KEY", perMinute: 10 }] }, c);
+    expect(JSON.parse(f.calls[2].body as string).secrets).toEqual([{ secret: "OPENAI_API_KEY", per_minute: 10 }]);
+  });
+  it("the request log: a sandbox's requests with its secrets, filtered", async () => {
+    const line = { at: "2026-12-30T09:15:41.000Z", secret: "GITHUB_TOKEN", method: "DELETE", host: "api.github.com", path: "/repos/acme/app", kind: null, status: 403, refused: "rule", reason: "this secret is read-only here" };
+    const f = fake([{ json: SBX }, { json: { id: SBX.id, requests: [line], has_more: false } }, { json: { id: SBX.id, requests: [], has_more: false } }]);
+    const sbx = await Sandbox.get(SBX.id, f.client());
+    const log = await sbx.secretLog({ name: "GITHUB_TOKEN", refused: true, since: new Date("2026-12-30T09:00:00Z"), limit: 50 });
+    expect([f.calls[1].method, f.calls[1].url.pathname]).toEqual(["GET", `/v1/sandboxes/${SBX.id}/secrets/log`]);
+    expect(Object.fromEntries(f.calls[1].url.searchParams)).toEqual({ name: "GITHUB_TOKEN", refused: "1", since: "2026-12-30T09:00:00.000Z", limit: "50" });
+    expect([log[0].secret, log[0].refused, log[0].reason]).toEqual(["GITHUB_TOKEN", "rule", "this secret is read-only here"]);
+    expect(await sbx.secretLog()).toEqual([]);
+    expect(f.calls[2].url.search).toBe("");
+  });
   it("lifetime: none means kept until deleted; update sets one or removes it with null", async () => {
     const f = fake([{ json: { ...SBX, expires_at: null } }, { json: SBX }, { json: { ...SBX, expires_at: null } }, { json: SBX }]);
     const sbx = await Sandbox.create({}, f.client());

@@ -136,6 +136,8 @@ class SecretBinding(TypedDict):
     read_only: NotRequired[bool]
     allow: NotRequired[list[str]]
     deny: NotRequired[list[str]]
+    per_minute: NotRequired[int]
+    per_day: NotRequired[int]
 
 
 class Sandbox(TypedDict):
@@ -249,6 +251,7 @@ class Webhook(TypedDict):
                 'sandbox.crashed',
                 'sandbox.deleted',
                 'sandbox.flagged',
+                'secret.refused',
                 'build.succeeded',
                 'build.failed',
                 'ping',

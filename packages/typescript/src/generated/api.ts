@@ -335,6 +335,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sandboxes/{id}/secrets/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The requests this sandbox's protected secrets were used for, or refused for, newest first: time, secret, method, host, path and the answer (never a header, a body, a query string or a value). Kept 30 days */
+        get: operations["getV1SandboxesIdSecretsLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sandboxes/{id}/secrets": {
         parameters: {
             query?: never;
@@ -877,6 +894,8 @@ export interface components {
                 read_only?: boolean;
                 allow?: string[];
                 deny?: string[];
+                per_minute?: number;
+                per_day?: number;
             }[];
             hostname: string;
             /** Format: uri */
@@ -989,7 +1008,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             url: string;
-            events: ("sandbox.ready" | "sandbox.stopped" | "sandbox.crashed" | "sandbox.deleted" | "sandbox.flagged" | "build.succeeded" | "build.failed" | "ping")[] | null;
+            events: ("sandbox.ready" | "sandbox.stopped" | "sandbox.crashed" | "sandbox.deleted" | "sandbox.flagged" | "secret.refused" | "build.succeeded" | "build.failed" | "ping")[] | null;
             enabled: boolean;
             /** Format: date-time */
             created_at: string;
@@ -1163,6 +1182,8 @@ export interface operations {
                                 read_only?: boolean;
                                 allow?: string[];
                                 deny?: string[];
+                                per_minute?: number;
+                                per_day?: number;
                             }[];
                             hostname: string;
                             /** Format: uri */
@@ -1241,6 +1262,10 @@ export interface operations {
                         allow?: string[];
                         /** @description Requests the key is never added to, such as "DELETE /**". A deny rule wins over an allow rule */
                         deny?: string[];
+                        /** @description The most requests one sandbox may send with the key in a minute. Past it Fibre answers 429 with retry-after until the minute is over. null takes the cap off */
+                        per_minute?: number | null;
+                        /** @description The most requests one sandbox may send with the key in 24 hours. null takes the cap off */
+                        per_day?: number | null;
                     })[];
                     secret_values?: {
                         name: string;
@@ -1254,6 +1279,10 @@ export interface operations {
                         allow?: string[];
                         /** @description Requests the key is never added to, such as "DELETE /**". A deny rule wins over an allow rule */
                         deny?: string[];
+                        /** @description The most requests one sandbox may send with the key in a minute. Past it Fibre answers 429 with retry-after until the minute is over. null takes the cap off */
+                        per_minute?: number | null;
+                        /** @description The most requests one sandbox may send with the key in 24 hours. null takes the cap off */
+                        per_day?: number | null;
                     }[];
                 };
             };
@@ -1302,6 +1331,8 @@ export interface operations {
                             read_only?: boolean;
                             allow?: string[];
                             deny?: string[];
+                            per_minute?: number;
+                            per_day?: number;
                         }[];
                         hostname: string;
                         /** Format: uri */
@@ -1399,6 +1430,8 @@ export interface operations {
                             read_only?: boolean;
                             allow?: string[];
                             deny?: string[];
+                            per_minute?: number;
+                            per_day?: number;
                         }[];
                         hostname: string;
                         /** Format: uri */
@@ -1530,6 +1563,8 @@ export interface operations {
                             read_only?: boolean;
                             allow?: string[];
                             deny?: string[];
+                            per_minute?: number;
+                            per_day?: number;
                         }[];
                         hostname: string;
                         /** Format: uri */
@@ -2567,6 +2602,73 @@ export interface operations {
             };
         };
     };
+    getV1SandboxesIdSecretsLog: {
+        parameters: {
+            query?: {
+                /** @description only this secret's requests */
+                name?: string;
+                /** @description 1: only the requests Fibre answered itself */
+                refused?: string;
+                /** @description only requests after this time (ISO 8601) */
+                since?: string;
+                /** @description only requests before this time (ISO 8601): the last `at` of a page gives the next one */
+                before?: string;
+                /** @description how many (100; at most 1,000) */
+                limit?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        requests: ({
+                            /** @description When the request was made */
+                            at: string;
+                            /** @description The secret the request carried */
+                            secret: string;
+                            method: string;
+                            host: string;
+                            /** @description The request's path, without its query string */
+                            path: string;
+                            /** @description For a GraphQL request whose body a rule had read: whether it only reads */
+                            kind: ("query" | "mutation") | null;
+                            /** @description The service's answer; for a refused request, Fibre's own (403, 429 or 400) */
+                            status: number;
+                            /** @description rule: outside what the secret may be used for; cap: past the secret's cap for this sandbox; misplaced: the key was sent where it is not added (a URL, another header, another host); null: the request went out with the key */
+                            refused: ("rule" | "cap" | "misplaced") | null;
+                            /** @description Why it was refused, in a few words */
+                            reason: string | null;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        has_more: boolean;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getV1SandboxesIdSecrets: {
         parameters: {
             query?: never;
@@ -2599,11 +2701,17 @@ export interface operations {
                             allow: string[];
                             /** @description Requests the value is never added to; a deny rule wins */
                             deny: string[];
+                            /** @description The most requests this sandbox may send with it in a minute, or null */
+                            per_minute: number | null;
+                            /** @description The most requests this sandbox may send with it in 24 hours, or null */
+                            per_day: number | null;
                             /** @description The rules this sandbox narrowed a stored secret with when it was made: a request must pass these and the secret's own */
                             narrowed_to: {
                                 read_only: boolean;
                                 allow: string[];
                                 deny: string[];
+                                per_minute: number | null;
+                                per_day: number | null;
                             } | null;
                             /**
                              * @description organization: a stored secret; sandbox: given to this sandbox alone when it was made (secret_values)
@@ -3242,6 +3350,10 @@ export interface operations {
                             allow: string[];
                             /** @description Requests the value is never added to; a deny rule wins */
                             deny: string[];
+                            /** @description The most requests one sandbox may send with it in a minute, or null */
+                            per_minute: number | null;
+                            /** @description The most requests one sandbox may send with it in 24 hours, or null */
+                            per_day: number | null;
                             version: number;
                             /** @description When a sandbox last sent it (protected secrets) */
                             last_used_at: string | null;
@@ -3290,6 +3402,10 @@ export interface operations {
                     allow?: string[];
                     /** @description Requests the key is never added to, such as "DELETE /**". A deny rule wins over an allow rule */
                     deny?: string[];
+                    /** @description The most requests one sandbox may send with the key in a minute. Past it Fibre answers 429 with retry-after until the minute is over. null takes the cap off */
+                    per_minute?: number | null;
+                    /** @description The most requests one sandbox may send with the key in 24 hours. null takes the cap off */
+                    per_day?: number | null;
                 };
             };
         };
@@ -3317,6 +3433,10 @@ export interface operations {
                         allow: string[];
                         /** @description Requests the value is never added to; a deny rule wins */
                         deny: string[];
+                        /** @description The most requests one sandbox may send with it in a minute, or null */
+                        per_minute: number | null;
+                        /** @description The most requests one sandbox may send with it in 24 hours, or null */
+                        per_day: number | null;
                         version: number;
                         /** @description When a sandbox last sent it (protected secrets) */
                         last_used_at: string | null;
@@ -3372,6 +3492,10 @@ export interface operations {
                         allow: string[];
                         /** @description Requests the value is never added to; a deny rule wins */
                         deny: string[];
+                        /** @description The most requests one sandbox may send with it in a minute, or null */
+                        per_minute: number | null;
+                        /** @description The most requests one sandbox may send with it in 24 hours, or null */
+                        per_day: number | null;
                         version: number;
                         /** @description When a sandbox last sent it (protected secrets) */
                         last_used_at: string | null;
@@ -3452,6 +3576,10 @@ export interface operations {
                     allow?: string[];
                     /** @description Requests the key is never added to, such as "DELETE /**". A deny rule wins over an allow rule */
                     deny?: string[];
+                    /** @description The most requests one sandbox may send with the key in a minute. Past it Fibre answers 429 with retry-after until the minute is over. null takes the cap off */
+                    per_minute?: number | null;
+                    /** @description The most requests one sandbox may send with the key in 24 hours. null takes the cap off */
+                    per_day?: number | null;
                 };
             };
         };
@@ -3479,6 +3607,10 @@ export interface operations {
                         allow: string[];
                         /** @description Requests the value is never added to; a deny rule wins */
                         deny: string[];
+                        /** @description The most requests one sandbox may send with it in a minute, or null */
+                        per_minute: number | null;
+                        /** @description The most requests one sandbox may send with it in 24 hours, or null */
+                        per_day: number | null;
                         version: number;
                         /** @description When a sandbox last sent it (protected secrets) */
                         last_used_at: string | null;
@@ -3520,7 +3652,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             url: string;
-                            events: ("sandbox.ready" | "sandbox.stopped" | "sandbox.crashed" | "sandbox.deleted" | "sandbox.flagged" | "build.succeeded" | "build.failed" | "ping")[] | null;
+                            events: ("sandbox.ready" | "sandbox.stopped" | "sandbox.crashed" | "sandbox.deleted" | "sandbox.flagged" | "secret.refused" | "build.succeeded" | "build.failed" | "ping")[] | null;
                             enabled: boolean;
                             /** Format: date-time */
                             created_at: string;
@@ -3554,7 +3686,7 @@ export interface operations {
             content: {
                 "application/json": {
                     url: string;
-                    events?: ("sandbox.ready" | "sandbox.stopped" | "sandbox.crashed" | "sandbox.deleted" | "sandbox.flagged" | "build.succeeded" | "build.failed")[];
+                    events?: ("sandbox.ready" | "sandbox.stopped" | "sandbox.crashed" | "sandbox.deleted" | "sandbox.flagged" | "secret.refused" | "build.succeeded" | "build.failed")[];
                 };
             };
         };
@@ -3569,7 +3701,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         url: string;
-                        events: ("sandbox.ready" | "sandbox.stopped" | "sandbox.crashed" | "sandbox.deleted" | "sandbox.flagged" | "build.succeeded" | "build.failed" | "ping")[] | null;
+                        events: ("sandbox.ready" | "sandbox.stopped" | "sandbox.crashed" | "sandbox.deleted" | "sandbox.flagged" | "secret.refused" | "build.succeeded" | "build.failed" | "ping")[] | null;
                         enabled: boolean;
                         /** Format: date-time */
                         created_at: string;

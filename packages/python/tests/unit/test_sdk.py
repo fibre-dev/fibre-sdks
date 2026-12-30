@@ -362,6 +362,35 @@ def test_what_a_secret_may_be_used_for_rules_on_set_update_without_the_value_and
     assert sent["secret_values"] == [{"name": "USER_KEY", "value": "u", "hosts": ["api.example.com"], "allow": ["POST /v1/messages"]}]
 
 
+def test_caps_the_most_requests_a_sandbox_may_send_with_a_secret_set_read_and_taken_off() -> None:
+    base = {"name": "OPENAI_API_KEY", "mode": "protected", "hosts": ["api.openai.com"], "headers": [], "read_only": False, "allow": [], "deny": [],
+            "version": 1, "last_used_at": None, "created_at": "2026-12-30T09:00:00Z", "updated_at": "2026-12-30T09:00:00Z"}
+    fake = Fake([(201, {**base, "per_minute": 60, "per_day": 5000}), {**base, "per_minute": None, "per_day": 100}, SBX])
+    c = fake.client()
+    s = Secret.set("OPENAI_API_KEY", "sk-1", per_minute=60, per_day=5000, client=c)
+    assert json.loads(fake.calls[0].content) == {"name": "OPENAI_API_KEY", "value": "sk-1", "per_minute": 60, "per_day": 5000}
+    assert (s.per_minute, s.per_day) == (60, 5000)
+    # 0 takes a cap off, a number sets it, nothing given leaves it
+    u = Secret.update("OPENAI_API_KEY", per_minute=0, per_day=100, client=c)
+    assert json.loads(fake.calls[1].content) == {"per_minute": None, "per_day": 100}
+    assert (u.per_minute, u.per_day) == (None, 100)
+    Sandbox.create(secrets=[{"secret": "OPENAI_API_KEY", "per_minute": 10}], client=c)
+    assert json.loads(fake.calls[2].content)["secrets"] == [{"secret": "OPENAI_API_KEY", "per_minute": 10}]
+
+
+def test_the_request_log_a_sandboxs_requests_with_its_secrets_filtered() -> None:
+    line = {"at": "2026-12-30T09:15:41.000Z", "secret": "GITHUB_TOKEN", "method": "DELETE", "host": "api.github.com", "path": "/repos/acme/app",
+            "kind": None, "status": 403, "refused": "rule", "reason": "this secret is read-only here"}
+    fake = Fake([SBX, {"id": SBX["id"], "requests": [line], "has_more": False}, {"id": SBX["id"], "requests": [], "has_more": False}])
+    sbx = Sandbox.get(SBX["id"], client=fake.client())
+    log = sbx.secret_log(name="GITHUB_TOKEN", refused=True, since="2026-12-30T09:00:00Z", limit=50)
+    assert (fake.calls[1].method, fake.calls[1].url.path) == ("GET", f"/v1/sandboxes/{SBX['id']}/secrets/log")
+    assert dict(fake.calls[1].url.params) == {"name": "GITHUB_TOKEN", "refused": "1", "since": "2026-12-30T09:00:00Z", "limit": "50"}
+    assert (log[0]["secret"], log[0]["refused"], log[0]["reason"]) == ("GITHUB_TOKEN", "rule", "this secret is read-only here")
+    assert sbx.secret_log() == []
+    assert fake.calls[2].url.query == b""
+
+
 def test_protected_secrets_hosts_headers_direct_and_block_on_a_sandbox() -> None:
     prot = {"name": "STRIPE_SECRET_KEY", "mode": "protected", "hosts": ["api.stripe.com"], "headers": [], "version": 1,
             "last_used_at": "2026-12-30T10:00:00Z", "created_at": "2026-12-30T09:00:00Z", "updated_at": "2026-12-30T09:00:00Z"}

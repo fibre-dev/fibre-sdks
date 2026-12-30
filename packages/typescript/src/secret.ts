@@ -15,6 +15,10 @@ export interface SecretData {
   allow: string[];
   /** Requests the value is never added to. */
   deny: string[];
+  /** The most requests one sandbox may send with it in a minute, or null. */
+  per_minute: number | null;
+  /** The most requests one sandbox may send with it in 24 hours, or null. */
+  per_day: number | null;
   version: number;
   last_used_at: string | null;
   created_at: string;
@@ -36,12 +40,24 @@ export interface SecretRules {
   allow?: string[];
   /** Requests the value is never added to. A deny rule wins over an allow rule. */
   deny?: string[];
+  /**
+   * The most requests one sandbox may send with the key in a minute. Past it Fibre answers 429 with `retry-after`
+   * until the minute is over, so a runaway agent slows down instead of running up a bill. `null` takes the cap off.
+   */
+  perMinute?: number | null;
+  /** The most requests one sandbox may send with the key in 24 hours. `null` takes the cap off. */
+  perDay?: number | null;
 }
 
 /** @internal Rules as the API takes them. */
-export function wireRules<T extends SecretRules>(o: T): Omit<T, "readOnly"> & { read_only?: boolean } {
-  const { readOnly, ...rest } = o;
-  return readOnly === undefined ? rest : { ...rest, read_only: readOnly };
+export function wireRules<T extends SecretRules>(o: T): Omit<T, "readOnly" | "perMinute" | "perDay"> & { read_only?: boolean; per_minute?: number | null; per_day?: number | null } {
+  const { readOnly, perMinute, perDay, ...rest } = o;
+  return {
+    ...rest,
+    ...(readOnly === undefined ? {} : { read_only: readOnly }),
+    ...(perMinute === undefined ? {} : { per_minute: perMinute }),
+    ...(perDay === undefined ? {} : { per_day: perDay }),
+  };
 }
 
 /** One secret as one sandbox has it: how it is kept, and how that sandbox has used it. */
@@ -50,12 +66,14 @@ export interface SandboxSecret {
   mode: "protected" | "direct";
   hosts: string[];
   headers: string[];
-  /** What the secret may be used for: its own rules. */
+  /** What the secret may be used for: its own rules and caps. */
   read_only: boolean;
   allow: string[];
   deny: string[];
+  per_minute: number | null;
+  per_day: number | null;
   /** The rules this sandbox narrowed a stored secret with when it was made (a request passes both), or null. */
-  narrowed_to: { read_only: boolean; allow: string[]; deny: string[] } | null;
+  narrowed_to: { read_only: boolean; allow: string[]; deny: string[]; per_minute: number | null; per_day: number | null } | null;
   /** `sandbox`: given to this sandbox alone (`secretValues`); `organization`: a stored secret. */
   scope: "organization" | "sandbox";
   /** Taken away from this sandbox with `blockSecret`. */
@@ -65,6 +83,43 @@ export interface SandboxSecret {
   /** Requests Fibre answered itself: outside the secret's rules, or with the stand-in where the value is not added (a URL, another header, another host). */
   refused: number;
   last_used_at: string | null;
+}
+
+/**
+ * One request of a sandbox that carried a protected secret, or was refused for one: a line of its request log. Never
+ * a header, a body, a query string or a value.
+ */
+export interface SecretRequest {
+  /** When the request was made (ISO 8601). */
+  at: string;
+  /** The secret the request carried. */
+  secret: string;
+  method: string;
+  host: string;
+  /** The request's path, without its query string. */
+  path: string;
+  /** For a GraphQL request whose body a rule had read: whether it only reads. */
+  kind: "query" | "mutation" | null;
+  /** The service's answer; for a refused request, Fibre's own (403, 429 or 400). */
+  status: number;
+  /** `rule`: outside what the secret may be used for; `cap`: past its cap; `misplaced`: the key was sent where it is not added; null: sent. */
+  refused: "rule" | "cap" | "misplaced" | null;
+  /** Why it was refused, in a few words. */
+  reason: string | null;
+}
+
+/** Which lines of a sandbox's request log to read. */
+export interface SecretLogOptions {
+  /** Only this secret's requests. */
+  name?: string;
+  /** Only the requests Fibre answered itself. */
+  refused?: boolean;
+  /** Only requests after this time. */
+  since?: Date | string;
+  /** Only requests before this time: the last `at` of one page gives the next. */
+  before?: Date | string;
+  /** How many, newest first (100; at most 1,000). */
+  limit?: number;
 }
 
 /**
@@ -140,6 +195,8 @@ export class Secret {
     if (o.readOnly !== undefined) body.read_only = o.readOnly;
     if (o.allow) body.allow = o.allow;
     if (o.deny) body.deny = o.deny;
+    if (o.perMinute !== undefined) body.per_minute = o.perMinute;
+    if (o.perDay !== undefined) body.per_day = o.perDay;
     return new Secret(c, await c.json<SecretData>("POST", "/v1/secrets", { body }));
   }
 
@@ -190,6 +247,14 @@ export class Secret {
   /** Requests the value is never added to. */
   get deny(): string[] {
     return this.#data.deny ?? [];
+  }
+  /** The most requests one sandbox may send with it in a minute, or null. */
+  get perMinute(): number | null {
+    return this.#data.per_minute ?? null;
+  }
+  /** The most requests one sandbox may send with it in 24 hours, or null. */
+  get perDay(): number | null {
+    return this.#data.per_day ?? null;
   }
   /** When a sandbox last used it (protected secrets), or null. */
   get lastUsedAt(): Date | null {

@@ -219,6 +219,27 @@ class Sandbox:
         """
         return builtins.list(self._client.json("GET", _core.path("v1", "sandboxes", self.id, "secrets"))["secrets"])
 
+    def secret_log(self, *, name: str | None = None, refused: bool = False, since: datetime | str | None = None,
+                   before: datetime | str | None = None, limit: int | None = None) -> builtins.list[dict[str, Any]]:
+        """
+        What this sandbox did with its protected secrets: each request a secret was added to, and each one Fibre
+        refused (outside the secret's rules, or with the key where it is not added), newest first. Each is a dict
+        with ``at``, ``secret``, ``method``, ``host``, ``path``, ``kind``, ``status``, ``refused`` (``rule``,
+        ``misplaced`` or None) and ``reason``. Never a header, a body, a query string or a value. Kept 30 days.
+
+        :param name: only this secret's requests.
+        :param refused: only the requests Fibre answered itself.
+        :param since: only requests after this time.
+        :param before: only requests before this time: the last ``at`` of one page gives the next.
+        :param limit: how many (100; at most 1,000).
+        """
+        def when(t: datetime | str | None) -> str | None:
+            return t.isoformat() if isinstance(t, datetime) else t
+
+        given = {"name": name, "refused": 1 if refused else None, "since": when(since), "before": when(before), "limit": limit}
+        params = {k: v for k, v in given.items() if v is not None}
+        return builtins.list((self._client.json("GET", _core.path("v1", "sandboxes", self.id, "secrets", "log"), params=params))["requests"])
+
     def block_secret(self, name: str) -> None:
         """
         Take a protected secret away from this sandbox, at once: its requests no longer get the value, and neither do
@@ -574,7 +595,8 @@ class Secret:
     @classmethod
     def set(cls, name: str, value: str, *, hosts: builtins.list[str] | None = None, headers: builtins.list[str] | None = None,
             direct: bool = False, read_only: bool | None = None, allow: builtins.list[str] | None = None,
-            deny: builtins.list[str] | None = None, client: Fibre | None = None) -> Secret:
+            deny: builtins.list[str] | None = None, per_minute: int | None = None, per_day: int | None = None,
+            client: Fibre | None = None) -> Secret:
         """
         Set a secret: create it, or replace its value (a new version; running sandboxes that use it get the new value
         at once). Names are UPPER_SNAKE_CASE. A new secret is protected: give its ``hosts``, or leave them out for a
@@ -591,6 +613,9 @@ class Secret:
             ``"GET /repos/acme/**"`` (``*`` stays inside one path segment, ``**`` crosses them). With ``read_only``,
             these are allowed as well.
         :param deny: requests the value is never added to, such as ``"DELETE /**"``. A deny rule wins.
+        :param per_minute: the most requests one sandbox may send with the key in a minute. Past it Fibre answers
+            429 with ``retry-after`` until the minute is over, so a runaway agent slows down.
+        :param per_day: the most requests one sandbox may send with the key in 24 hours.
         """
         c = client or default_client()
         body: dict[str, Any] = {"name": name, "value": value}
@@ -606,25 +631,35 @@ class Secret:
             body["allow"] = builtins.list(allow)
         if deny is not None:
             body["deny"] = builtins.list(deny)
+        if per_minute:
+            body["per_minute"] = per_minute
+        if per_day:
+            body["per_day"] = per_day
         return cls(c, c.json("POST", "/v1/secrets", json=body))
 
     @staticmethod
     def _changes(hosts: builtins.list[str] | None, headers: builtins.list[str] | None, read_only: bool | None,
-                 allow: builtins.list[str] | None, deny: builtins.list[str] | None) -> dict[str, Any]:
+                 allow: builtins.list[str] | None, deny: builtins.list[str] | None, per_minute: int | None = None,
+                 per_day: int | None = None) -> dict[str, Any]:
         given = {"hosts": hosts, "headers": headers, "read_only": read_only, "allow": allow, "deny": deny}
-        return {k: (builtins.list(v) if isinstance(v, (builtins.list, tuple)) else v) for k, v in given.items() if v is not None}
+        out: dict[str, Any] = {k: (builtins.list(v) if isinstance(v, (builtins.list, tuple)) else v) for k, v in given.items() if v is not None}
+        # a cap: a number sets it, 0 takes it off, None leaves it as it is
+        for key, cap in (("per_minute", per_minute), ("per_day", per_day)):
+            if cap is not None:
+                out[key] = cap or None
+        return out
 
     @classmethod
     def update(cls, name: str, *, hosts: builtins.list[str] | None = None, headers: builtins.list[str] | None = None,
                read_only: bool | None = None, allow: builtins.list[str] | None = None, deny: builtins.list[str] | None = None,
-               client: Fibre | None = None) -> Secret:
+               per_minute: int | None = None, per_day: int | None = None, client: Fibre | None = None) -> Secret:
         """
         Change what a protected secret may be used for, or where it goes, without giving its value again. Each
-        argument given replaces what the secret has (``allow=[]`` takes its allow rules off); the others stay. Running
-        sandboxes follow on their next request.
+        argument given replaces what the secret has (``allow=[]`` takes its allow rules off, ``per_minute=0`` its cap
+        a minute); the others stay. Running sandboxes follow on their next request.
         """
         c = client or default_client()
-        return cls(c, c.json("PATCH", _core.path("v1", "secrets", name), json=cls._changes(hosts, headers, read_only, allow, deny)))
+        return cls(c, c.json("PATCH", _core.path("v1", "secrets", name), json=cls._changes(hosts, headers, read_only, allow, deny, per_minute, per_day)))
 
     @classmethod
     def get(cls, name: str, *, client: Fibre | None = None) -> Secret:
@@ -675,6 +710,16 @@ class Secret:
     def deny(self) -> builtins.list[str]:
         """Requests the value is never added to."""
         return builtins.list(self._data.get("deny") or [])
+
+    @property
+    def per_minute(self) -> int | None:
+        """The most requests one sandbox may send with it in a minute, or None."""
+        return self._data.get("per_minute") or None
+
+    @property
+    def per_day(self) -> int | None:
+        """The most requests one sandbox may send with it in 24 hours, or None."""
+        return self._data.get("per_day") or None
 
     @property
     def last_used_at(self) -> datetime | None:

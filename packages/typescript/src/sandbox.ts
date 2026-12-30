@@ -3,7 +3,7 @@ import { Command, ndjson } from "./command.js";
 import { Files } from "./files.js";
 import { Snapshot } from "./snapshot.js";
 import { ConnectionError, TimeoutError } from "./errors.js";
-import { wireRules, type SandboxSecret, type SecretBinding, type SecretValue } from "./secret.js";
+import { wireRules, type SandboxSecret, type SecretBinding, type SecretLogOptions, type SecretRequest, type SecretValue } from "./secret.js";
 import type { BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, Need, Runtime, SandboxData, Size, SnapshotData } from "./types.js";
 
 export interface SandboxCreateOptions {
@@ -236,6 +236,16 @@ export class Sandbox {
    */
   async listSecrets(): Promise<SandboxSecret[]> {
     return (await this.#client.json<{ secrets: SandboxSecret[] }>("GET", `/v1/sandboxes/${this.id}/secrets`)).secrets;
+  }
+
+  /**
+   * What this sandbox did with its protected secrets: each request a secret was added to, and each one Fibre refused
+   * (outside the secret's rules, or with the key where it is not added), newest first. Kept 30 days.
+   */
+  async secretLog(o: SecretLogOptions = {}): Promise<SecretRequest[]> {
+    const time = (t: Date | string | undefined) => (t instanceof Date ? t.toISOString() : t);
+    const query = { name: o.name, refused: o.refused ? 1 : undefined, since: time(o.since), before: time(o.before), limit: o.limit };
+    return (await this.#client.json<{ requests: SecretRequest[] }>("GET", `/v1/sandboxes/${this.id}/secrets/log`, { query })).requests;
   }
 
   /**
