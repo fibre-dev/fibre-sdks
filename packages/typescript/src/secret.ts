@@ -30,6 +30,13 @@ export interface SandboxSecret {
   last_used_at: string | null;
 }
 
+/**
+ * How a sandbox gets one stored secret: under another variable's name (`env`), or as a file at an absolute path
+ * (`file`, readable by the sandbox's user alone: an SSH key, a `.npmrc`). A name alone gives it as a variable of
+ * that name. A protected secret's variable or file holds its stand-in.
+ */
+export type SecretBinding = string | { secret: string; env?: string; file?: string };
+
 /** How a secret is kept from the code that uses it. */
 export interface SetSecretOptions {
   /**

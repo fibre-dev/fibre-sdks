@@ -43,7 +43,7 @@ class Sandbox:
         needs: list[Need] | None = None,
         init: str | None = None,
         env: dict[str, str] | None = None,
-        secrets: builtins.list[str] | None = None,
+        secrets: builtins.list[str | dict[str, str]] | None = None,
         labels: dict[str, str] | None = None,
         idle_timeout: int | None = None,
         lifetime: int | None = None,
@@ -67,7 +67,9 @@ class Sandbox:
             ``vm``), ``browser``, ``desktop``.
         :param init: ``systemd`` as the first process (``vm`` only).
         :param env: environment variables for everything run in it.
-        :param secrets: stored secrets (``Secret.set``) every command in it gets as environment variables, by name.
+        :param secrets: stored secrets (``Secret.set``) every command in it gets as environment variables, by name;
+            ``{"secret": NAME, "env": VAR}`` gives one under another variable's name, ``{"secret": NAME, "file": PATH}``
+            as a file at an absolute path, readable by the sandbox's user alone (an SSH key, a ``.npmrc``).
             Only the names are kept with the sandbox; the values are read at each start. Prefer ``secrets`` on the one
             command that needs a secret.
         :param labels: your own labels, to find it again with ``Sandbox.list(labels=…)``.

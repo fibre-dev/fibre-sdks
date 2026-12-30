@@ -3,7 +3,7 @@ import { Command, ndjson } from "./command.js";
 import { Files } from "./files.js";
 import { Snapshot } from "./snapshot.js";
 import { ConnectionError, TimeoutError } from "./errors.js";
-import type { SandboxSecret } from "./secret.js";
+import type { SandboxSecret, SecretBinding } from "./secret.js";
 import type { BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, Need, Runtime, SandboxData, Size, SnapshotData } from "./types.js";
 
 export interface SandboxCreateOptions {
@@ -26,8 +26,10 @@ export interface SandboxCreateOptions {
    * Stored secrets (set with `Secret.set`) that every command in it gets as environment variables, by name. Only
    * the names are kept with the sandbox; the values are read at each start. Prefer `secrets` on the one command that
    * needs a secret.
+   * Beside a name, `{ secret, env }` gives a stored secret under another variable's name and `{ secret, file }` as a
+   * file at an absolute path, readable by the sandbox's user alone (an SSH key, a `.npmrc`).
    */
-  secrets?: string[];
+  secrets?: SecretBinding[];
   /** Your own labels, to find it again with `Sandbox.list({ labels })`. */
   labels?: Record<string, string>;
   /** Seconds without activity before it sleeps (300); `0` never sleeps. */

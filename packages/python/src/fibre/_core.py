@@ -75,7 +75,7 @@ def create_body(
     needs: Sequence[str] | None,
     init: str | None,
     env: dict[str, str] | None,
-    secrets: Sequence[str] | None,
+    secrets: Sequence[str | dict[str, str]] | None,
     labels: dict[str, str] | None,
     idle_timeout: int | None,
     lifetime: int | None,
