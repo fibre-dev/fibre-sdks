@@ -396,6 +396,19 @@ def test_checkpoints_and_rewind_save_a_sandbox_list_its_save_points_go_back_to_o
     assert (fake.calls[6].method, fake.calls[6].url.path) == ("DELETE", f"/v1/sandboxes/{SBX['id']}/checkpoints/before-migration")
 
 
+def test_adopt_a_sandbox_becomes_what_another_one_is_now() -> None:
+    cp = {"name": "cp-4", "why": "rewind", "note": "kept from sbx-0000000002", "created_at": "2026-12-30T09:00:00Z"}
+    answer = {"id": SBX["id"], "adopted_from": "sbx-0000000002", "checkpoint": cp, "undo": "cp-3", "status": "running"}
+    fake = Fake([SBX, {**SBX, "id": "sbx-0000000002"}, answer, answer])
+    c = fake.client()
+    sbx, other = Sandbox.get(SBX["id"], client=c), Sandbox.get("sbx-0000000002", client=c)
+    r = sbx.adopt(other)
+    assert (fake.calls[2].method, fake.calls[2].url.path, json.loads(fake.calls[2].content)) == ("POST", f"/v1/sandboxes/{SBX['id']}/adopt", {"from": "sbx-0000000002"})
+    assert (r["adopted_from"], r["checkpoint"]["name"], r["undo"]) == ("sbx-0000000002", "cp-4", "cp-3")
+    sbx.adopt("sbx-0000000002")
+    assert json.loads(fake.calls[3].content) == {"from": "sbx-0000000002"}
+
+
 def test_the_request_log_a_sandboxs_requests_with_its_secrets_filtered() -> None:
     line = {"at": "2026-12-30T09:15:41.000Z", "secret": "GITHUB_TOKEN", "method": "DELETE", "host": "api.github.com", "path": "/repos/acme/app",
             "kind": None, "status": 403, "refused": "rule", "reason": "this secret is read-only here"}

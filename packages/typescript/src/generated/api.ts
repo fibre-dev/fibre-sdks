@@ -387,6 +387,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sandboxes/{id}/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make this sandbox what another of your sandboxes is now, in place: its files, memory and kept programs, under this sandbox's name, URL, secrets and keys (keeping one of several tries). The other keeps running; a checkpoint of this sandbox's present is taken first (undo) */
+        post: operations["postV1SandboxesIdAdopt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sandboxes/{id}/secrets/log": {
         parameters: {
             query?: never;
@@ -2836,6 +2853,64 @@ export interface operations {
                             [key: string]: unknown;
                         };
                         /** @description The checkpoint of the state just left: rewind to it to undo this. null when none could be taken */
+                        undo: string | null;
+                        status: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postV1SandboxesIdAdopt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The sandbox whose state this one takes: its ID. It keeps running */
+                    from: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        adopted_from: string;
+                        /** @description The checkpoint of this sandbox that holds the adopted state */
+                        checkpoint: {
+                            name: string;
+                            /**
+                             * @description user: you took it; prompt: taken before an agent's turn; rewind: the state a rewind left, to undo it
+                             * @enum {string}
+                             */
+                            why: "user" | "prompt" | "rewind";
+                            note: string | null;
+                            created_at: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
                         undo: string | null;
                         status: string;
                     } & {

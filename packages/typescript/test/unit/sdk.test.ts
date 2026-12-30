@@ -349,6 +349,18 @@ describe("sandboxes and files", () => {
     await sbx.deleteCheckpoint("before-migration");
     expect([f.calls[6].method, f.calls[6].url.pathname]).toEqual(["DELETE", `/v1/sandboxes/${SBX.id}/checkpoints/before-migration`]);
   });
+  it("adopt: a sandbox becomes what another one is now", async () => {
+    const cp = { name: "cp-4", why: "rewind", note: "kept from sbx-0000000002", created_at: "2026-12-30T09:00:00Z" };
+    const f = fake([{ json: SBX }, { json: { ...SBX, id: "sbx-0000000002" } }, { json: { id: SBX.id, adopted_from: "sbx-0000000002", checkpoint: cp, undo: "cp-3", status: "running" } }, { json: { id: SBX.id, adopted_from: "sbx-0000000002", checkpoint: cp, undo: null, status: "running" } }]);
+    const c = f.client();
+    const sbx = await Sandbox.get(SBX.id, c);
+    const other = await Sandbox.get("sbx-0000000002", c);
+    const r = await sbx.adopt(other);
+    expect([f.calls[2].method, f.calls[2].url.pathname, JSON.parse(f.calls[2].body as string)]).toEqual(["POST", `/v1/sandboxes/${SBX.id}/adopt`, { from: "sbx-0000000002" }]);
+    expect([r.adopted_from, r.checkpoint.name, r.undo]).toEqual(["sbx-0000000002", "cp-4", "cp-3"]);
+    await sbx.adopt("sbx-0000000002");
+    expect(JSON.parse(f.calls[3].body as string)).toEqual({ from: "sbx-0000000002" });
+  });
   it("the request log: a sandbox's requests with its secrets, filtered", async () => {
     const line = { at: "2026-12-30T09:15:41.000Z", secret: "GITHUB_TOKEN", method: "DELETE", host: "api.github.com", path: "/repos/acme/app", kind: null, status: 403, refused: "rule", reason: "this secret is read-only here" };
     const f = fake([{ json: SBX }, { json: { id: SBX.id, requests: [line], has_more: false } }, { json: { id: SBX.id, requests: [], has_more: false } }]);

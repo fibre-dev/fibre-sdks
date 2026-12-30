@@ -246,6 +246,16 @@ class AsyncSandbox:
         """
         return cast(dict[str, Any], await self._client.json("POST", _core.path("v1", "sandboxes", self.id, "rewind"), json={"to": to} if to else {}))
 
+    async def adopt(self, other: AsyncSandbox | str) -> dict[str, Any]:
+        """
+        Make this sandbox what another of your sandboxes is now, in place: its files, memory and kept programs, under
+        this sandbox's name, URL, secrets and keys. For keeping one of several tries: fork a sandbox, let each copy
+        work, then adopt the one you like. The other keeps running; this sandbox's present is saved first (``undo``
+        in the answer).
+        """
+        source = other if isinstance(other, str) else other.id
+        return cast(dict[str, Any], await self._client.json("POST", _core.path("v1", "sandboxes", self.id, "adopt"), json={"from": source}))
+
     async def secret_log(self, *, name: str | None = None, refused: bool = False, since: datetime | str | None = None,
                    before: datetime | str | None = None, limit: int | None = None) -> builtins.list[dict[str, Any]]:
         """

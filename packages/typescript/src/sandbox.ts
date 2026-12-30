@@ -92,6 +92,15 @@ export interface Checkpoint {
   created_at: string;
 }
 
+/** What `adopt` did. */
+export interface Adopted {
+  adopted_from: string;
+  /** The checkpoint of this sandbox that holds the adopted state. */
+  checkpoint: Checkpoint;
+  /** The checkpoint of the state just left: rewind to it to undo this. Null when none could be taken. */
+  undo: string | null;
+}
+
 /** What a rewind did. */
 export interface Rewound {
   rewound_to: Checkpoint;
@@ -279,6 +288,16 @@ export class Sandbox {
    */
   async rewind(to?: string): Promise<Rewound> {
     return this.#client.json<Rewound>("POST", `/v1/sandboxes/${this.id}/rewind`, { body: to ? { to } : {} });
+  }
+
+  /**
+   * Make this sandbox what another of your sandboxes is now, in place: its files, memory and kept programs, under
+   * this sandbox's name, URL, secrets and keys. For keeping one of several tries: fork a sandbox, let each copy work,
+   * then adopt the one you like. The other keeps running; this sandbox's present is saved first (`undo`).
+   */
+  async adopt(other: Sandbox | string): Promise<Adopted> {
+    const from = typeof other === "string" ? other : other.id;
+    return this.#client.json<Adopted>("POST", `/v1/sandboxes/${this.id}/adopt`, { body: { from } });
   }
 
   /**
