@@ -234,7 +234,7 @@ class Sandbox:
         A link that opens this sandbox's addresses for whoever has it: for a private sandbox (``private=True``), the
         way in. Send ``url`` to a person (it opens in a browser and keeps working as they click around) or give it
         to a webhook; a program sends ``token`` in the ``x-fibre-link`` header. Your app never sees the link. It
-        works for 24 hours unless ``expires_in`` (seconds, 30 days at most) says otherwise; ``port`` keeps it to one
+        works for 24 hours unless ``expires_in`` (seconds, a year at most) says otherwise; ``port`` keeps it to one
         published port. Returns ``id``, ``url``, ``token``, ``port``, ``note``, ``expires_at`` and ``private``; the
         ``url`` and ``token`` are in this answer only.
         """

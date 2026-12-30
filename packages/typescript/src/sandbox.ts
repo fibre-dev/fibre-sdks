@@ -297,7 +297,7 @@ export class Sandbox {
    * A link that opens this sandbox's addresses for whoever has it: for a private sandbox (`private: true`), the way
    * in. Send `url` to a person (it opens in a browser and keeps working as they click around) or give it to a
    * webhook; a program sends `token` in the `x-fibre-link` header. Your app never sees the link. It works for 24
-   * hours unless `expiresIn` (seconds, 30 days at most) says otherwise; `port` keeps it to one published port.
+   * hours unless `expiresIn` (seconds, a year at most) says otherwise; `port` keeps it to one published port.
    */
   async share(o: { port?: number; expiresIn?: number; note?: string } = {}): Promise<ShareLink> {
     return this.#client.json<ShareLink>("POST", `/v1/sandboxes/${this.id}/links`, { body: { port: o.port, expires_in_sec: o.expiresIn, note: o.note } });
