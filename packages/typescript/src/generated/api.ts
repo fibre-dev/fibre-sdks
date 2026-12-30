@@ -404,6 +404,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sandboxes/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sandbox's live share links (never a token) */
+        get: operations["getV1SandboxesIdLinks"];
+        put?: never;
+        /** Make a share link to the sandbox's addresses (all of them, or one published port's): it opens a private sandbox's address in a browser or a program until it expires or is revoked. The token is in this answer only */
+        post: operations["postV1SandboxesIdLinks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{id}/links/{lid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a share link: it stops opening the address within seconds */
+        delete: operations["deleteV1SandboxesIdLinksLid"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sandboxes/{id}/secrets/log": {
         parameters: {
             query?: never;
@@ -918,7 +953,7 @@ export interface components {
              * @description Stable: programs branch on it
              * @enum {string}
              */
-            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "invalid_grant" | "invalid_ssh_key" | "ssh_key_exists" | "ssh_key_limit" | "ssh_key_not_found" | "sandbox_not_found" | "service_not_found" | "exec_timeout" | "invalid_schedule" | "schedule_limit" | "schedule_not_found" | "memory_in_use" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "sandbox_unreachable" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "snapshot_not_stored" | "snapshots_uploading" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "secret_blocked" | "secret_host_blocked" | "secret_hosts_required" | "secret_unreadable" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
+            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "invalid_grant" | "invalid_ssh_key" | "ssh_key_exists" | "ssh_key_limit" | "ssh_key_not_found" | "sandbox_not_found" | "service_not_found" | "exec_timeout" | "invalid_schedule" | "schedule_limit" | "schedule_not_found" | "memory_in_use" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "sandbox_unreachable" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "snapshot_not_stored" | "snapshots_uploading" | "link_required" | "link_not_found" | "link_limit" | "checkpoint_exists" | "checkpoint_limit" | "checkpoint_not_found" | "no_checkpoints" | "checkpoint_failed" | "rewind_failed" | "runtime_mismatch" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "secret_blocked" | "secret_host_blocked" | "secret_hosts_required" | "secret_unreadable" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
             /** @description As in the X-Request-Id header */
             request_id: string;
             /** Format: uri */
@@ -1304,6 +1339,7 @@ export interface operations {
                     entrypoint?: string[];
                     exposed_port?: number;
                     public_ports?: number[];
+                    private?: boolean;
                     lifetime_sec?: number;
                     idle_timeout_sec?: number;
                     snapshot?: string;
@@ -1582,6 +1618,7 @@ export interface operations {
                         [key: string]: string;
                     };
                     public_ports?: number[];
+                    private?: boolean;
                     /** @enum {string} */
                     size?: "xsmall" | "small" | "medium" | "large" | "xlarge";
                     restart?: boolean;
@@ -2913,6 +2950,148 @@ export interface operations {
                         };
                         undo: string | null;
                         status: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getV1SandboxesIdLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        private: boolean;
+                        links: ({
+                            id: string;
+                            /** @description The one published port it opens; null: every address of the sandbox */
+                            port: number | null;
+                            note: string | null;
+                            expires_at: string;
+                            last_used_at: string | null;
+                            created_at: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postV1SandboxesIdLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Only this published port's address; left out: every address of the sandbox */
+                    port?: number;
+                    /** @description How long it works: 24 hours unless given, 30 days at most */
+                    expires_in_sec?: number;
+                    /** @description Who or what it is for */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description The one published port it opens; null: every address of the sandbox */
+                        port: number | null;
+                        note: string | null;
+                        expires_at: string;
+                        last_used_at: string | null;
+                        created_at: string;
+                        token: string;
+                        /** @description The address with the link in it: opens in a browser as it is */
+                        url: string;
+                        private: boolean;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteV1SandboxesIdLinksLid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                lid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        link: string;
+                        /** @constant */
+                        revoked: true;
                     } & {
                         [key: string]: unknown;
                     };

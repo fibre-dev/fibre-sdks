@@ -47,6 +47,9 @@ export interface SandboxCreateOptions {
   /** Other ports, up to 10, each with its own public address (`portUrl(port)`), such as `[3000, 5173]`. A program
    * that listens only on `localhost` is reachable too. */
   publicPorts?: number[];
+  /** `true`: its addresses open only with a share link (`share()`), not for everybody who has them. A visit without
+   * a link gets a 401 and does not wake it. */
+  private?: boolean;
   /** Start from a snapshot: a sandbox saved with its memory, already running where it was. */
   snapshot?: string;
   /** Which sites it may reach: `{ block: true }`, or `{ allow: ["example.com", …] }`. */
@@ -90,6 +93,27 @@ export interface Checkpoint {
   why: "user" | "prompt" | "rewind";
   note: string | null;
   created_at: string;
+}
+
+/** A share link to a sandbox's addresses, as listed: never its token. */
+export interface ShareLinkInfo {
+  id: string;
+  /** The one published port it opens; `null`: every address of the sandbox. */
+  port: number | null;
+  note: string | null;
+  expires_at: string;
+  last_used_at: string | null;
+  created_at: string;
+}
+
+/** A share link just made. Its `url` and `token` are in this answer only. */
+export interface ShareLink extends ShareLinkInfo {
+  /** The address with the link in it: opens in a browser as it is, and works for a webhook. */
+  url: string;
+  /** For a program: send it as the `x-fibre-link` header. */
+  token: string;
+  /** Whether the sandbox is private. On a public one a link changes nothing until `update({ private: true })`. */
+  private: boolean;
 }
 
 /** What `adopt` did. */
@@ -156,6 +180,7 @@ export class Sandbox {
       lifetime_sec: o.lifetime,
       exposed_port: o.exposedPort,
       public_ports: o.publicPorts,
+      private: o.private,
       snapshot: o.snapshot,
       network: o.network,
       entrypoint: o.entrypoint,
@@ -219,6 +244,10 @@ export class Sandbox {
   portUrl(port: number): string | undefined {
     return this.#data.port_urls?.[String(port)];
   }
+  /** `true`: its addresses open only with a share link (`share()`); `false`: for anybody who has them. */
+  get private(): boolean {
+    return !!(this.#data as { private?: boolean }).private;
+  }
   get labels(): Record<string, string> {
     return this.#data.labels;
   }
@@ -246,11 +275,12 @@ export class Sandbox {
   }
 
   /** Set a new lifetime (seconds, counted from now) or remove it (`null`: kept until you delete it), change its size,
-   * idle timeout, labels or published ports (the whole list: `[]` takes every one down). A new `size` applies at once on
+   * idle timeout, labels or published ports (the whole list: `[]` takes every one down), or make its addresses
+   * private (`private: true`: they open only with a share link) or public again. A new `size` applies at once on
    * `standard` (programs keep running), when it wakes if asleep, and on a running `vm` when it next starts, or now with
    * `restart: true` (files kept, running programs stop); `data.resize.applied` says which. */
-  async update(o: { lifetime?: number | null; idleTimeout?: number; labels?: Record<string, string>; publicPorts?: number[]; size?: Size; restart?: boolean }): Promise<this> {
-    const body = { lifetime_sec: o.lifetime, idle_timeout_sec: o.idleTimeout, labels: o.labels, public_ports: o.publicPorts, size: o.size, restart: o.restart };
+  async update(o: { lifetime?: number | null; idleTimeout?: number; labels?: Record<string, string>; publicPorts?: number[]; private?: boolean; size?: Size; restart?: boolean }): Promise<this> {
+    const body = { lifetime_sec: o.lifetime, idle_timeout_sec: o.idleTimeout, labels: o.labels, public_ports: o.publicPorts, private: o.private, size: o.size, restart: o.restart };
     this.#data = { ...this.#data, ...(await this.#client.json<SandboxData>("PATCH", `/v1/sandboxes/${this.id}`, { body })) };
     return this;
   }
@@ -261,6 +291,26 @@ export class Sandbox {
    */
   async listSecrets(): Promise<SandboxSecret[]> {
     return (await this.#client.json<{ secrets: SandboxSecret[] }>("GET", `/v1/sandboxes/${this.id}/secrets`)).secrets;
+  }
+
+  /**
+   * A link that opens this sandbox's addresses for whoever has it: for a private sandbox (`private: true`), the way
+   * in. Send `url` to a person (it opens in a browser and keeps working as they click around) or give it to a
+   * webhook; a program sends `token` in the `x-fibre-link` header. Your app never sees the link. It works for 24
+   * hours unless `expiresIn` (seconds, 30 days at most) says otherwise; `port` keeps it to one published port.
+   */
+  async share(o: { port?: number; expiresIn?: number; note?: string } = {}): Promise<ShareLink> {
+    return this.#client.json<ShareLink>("POST", `/v1/sandboxes/${this.id}/links`, { body: { port: o.port, expires_in_sec: o.expiresIn, note: o.note } });
+  }
+
+  /** This sandbox's live share links, newest first: what each opens, until when, when it was last used. Never a token. */
+  async links(): Promise<ShareLinkInfo[]> {
+    return (await this.#client.json<{ links: ShareLinkInfo[] }>("GET", `/v1/sandboxes/${this.id}/links`)).links;
+  }
+
+  /** Stop a share link working, by its `id`. */
+  async revokeLink(id: string): Promise<void> {
+    await this.#client.fetch("DELETE", `/v1/sandboxes/${this.id}/links/${encodeURIComponent(id)}`);
   }
 
   /**

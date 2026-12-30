@@ -396,6 +396,27 @@ def test_checkpoints_and_rewind_save_a_sandbox_list_its_save_points_go_back_to_o
     assert (fake.calls[6].method, fake.calls[6].url.path) == ("DELETE", f"/v1/sandboxes/{SBX['id']}/checkpoints/before-migration")
 
 
+def test_private_addresses_private_on_create_and_update_share_links_revoke() -> None:
+    info = {"id": "0b0e2f6e-1111-4222-8333-444455556666", "port": None, "note": "for Sam", "expires_at": "2026-12-31T09:00:00Z", "last_used_at": None,
+            "created_at": "2026-12-30T09:00:00Z"}
+    made = {**info, "token": "fl_abcdefghijklmnopqrstuvwxyzABCDEF", "url": "https://sbx-0000000001--acme.fibre.run/?fibre_link=fl_abcdefghijklmnopqrstuvwxyzABCDEF", "private": True}
+    fake = Fake([(201, {**SBX, "private": True}), (201, made), (201, {**made, "port": 3000}), {"id": SBX["id"], "private": True, "links": [info]},
+                 {"id": SBX["id"], "link": info["id"], "revoked": True}, {**SBX, "private": False}])
+    sbx = Sandbox.create(private=True, client=fake.client())
+    assert json.loads(fake.calls[0].content) == {"private": True}
+    assert sbx.private is True
+    link = sbx.share(note="for Sam")
+    assert (fake.calls[1].method, fake.calls[1].url.path, json.loads(fake.calls[1].content)) == ("POST", f"/v1/sandboxes/{SBX['id']}/links", {"note": "for Sam"})
+    assert (link["url"], link["token"], link["port"]) == (made["url"], made["token"], None)
+    assert sbx.share(port=3000, expires_in=3600)["port"] == 3000
+    assert json.loads(fake.calls[2].content) == {"port": 3000, "expires_in_sec": 3600}
+    assert [(x["id"], x["note"]) for x in sbx.links()] == [(info["id"], "for Sam")]
+    sbx.revoke_link(info["id"])
+    assert (fake.calls[4].method, fake.calls[4].url.path) == ("DELETE", f"/v1/sandboxes/{SBX['id']}/links/{info['id']}")
+    sbx.update(private=False)
+    assert (fake.calls[5].method, json.loads(fake.calls[5].content), sbx.private) == ("PATCH", {"private": False}, False)
+
+
 def test_adopt_a_sandbox_becomes_what_another_one_is_now() -> None:
     cp = {"name": "cp-4", "why": "rewind", "note": "kept from sbx-0000000002", "created_at": "2026-12-30T09:00:00Z"}
     answer = {"id": SBX["id"], "adopted_from": "sbx-0000000002", "checkpoint": cp, "undo": "cp-3", "status": "running"}

@@ -50,6 +50,7 @@ class Sandbox:
         lifetime: int | None = None,
         exposed_port: int | None = None,
         public_ports: builtins.list[int] | None = None,
+        private: bool | None = None,
         snapshot: str | None = None,
         network: dict[str, Any] | None = None,
         entrypoint: list[str] | None = None,
@@ -86,6 +87,8 @@ class Sandbox:
         :param exposed_port: the port its ``url`` serves.
         :param public_ports: other ports, up to 10, each with its own public address (``port_url(port)``), such as
             ``[3000, 5173]``. A program that listens only on ``localhost`` is reachable too.
+        :param private: ``True``: its addresses open only with a share link (``share()``), not for everybody who has
+            them. A visit without a link gets a 401 and does not wake it.
         :param snapshot: start from a snapshot: a sandbox saved with its memory, already running where it was.
         :param network: which sites it may reach: ``{"block": True}``, or ``{"allow": ["example.com", …]}``.
         :param entrypoint: the command its image runs, instead of the image's own.
@@ -96,7 +99,7 @@ class Sandbox:
         """
         c = client or default_client()
         body = _core.create_body(image=image, size=size, runtime=runtime, needs=needs, init=init, env=env, secrets=secrets, secret_values=secret_values, labels=labels, idle_timeout=idle_timeout,
-                                 lifetime=lifetime, exposed_port=exposed_port, public_ports=public_ports, snapshot=snapshot, network=network, entrypoint=entrypoint, ready=ready)
+                                 lifetime=lifetime, exposed_port=exposed_port, public_ports=public_ports, private=private, snapshot=snapshot, network=network, entrypoint=entrypoint, ready=ready)
         # the same key on a retry returns the first sandbox instead of making a second one. A 503 is not retried: it can
         # be a start that failed for good (a port that never opened), not a busy platform
         data = c.json("POST", "/v1/sandboxes", json=body, headers={"idempotency-key": str(uuid.uuid4())}, retry="transient", timeout=timeout)
@@ -168,6 +171,11 @@ class Sandbox:
         return (self._data.get("port_urls") or {}).get(str(port))
 
     @property
+    def private(self) -> bool:
+        """``True``: its addresses open only with a share link (``share()``); ``False``: for anybody who has them."""
+        return bool(self._data.get("private"))
+
+    @property
     def labels(self) -> dict[str, str]:
         return self._data["labels"]
 
@@ -198,13 +206,15 @@ class Sandbox:
         return self
 
     def update(self, *, lifetime: int | None = _core.UNSET, idle_timeout: int | None = None, labels: dict[str, str] | None = None,
-               public_ports: builtins.list[int] | None = None, size: str | None = None, restart: bool | None = None) -> Sandbox:
+               public_ports: builtins.list[int] | None = None, private: bool | None = None, size: str | None = None,
+               restart: bool | None = None) -> Sandbox:
         """Set a new lifetime (seconds, counted from now) or remove it (``None``: kept until you delete it), change its size,
-        idle timeout, labels or published ports (the whole list: ``[]`` takes every one down). A new ``size`` applies at once
+        idle timeout, labels or published ports (the whole list: ``[]`` takes every one down), or make its addresses
+        private (``private=True``: they open only with a share link) or public again. A new ``size`` applies at once
         on ``standard`` (programs keep running), when it wakes if asleep, and on a running ``vm`` when it next starts, or now
         with ``restart=True`` (files kept, running programs stop); ``data["resize"]["applied"]`` says which."""
         body = _core.compact({"idle_timeout_sec": idle_timeout, "labels": labels, "public_ports": list(public_ports) if public_ports is not None else None,
-                              "size": size, "restart": restart})
+                              "private": private, "size": size, "restart": restart})
         if lifetime is not _core.UNSET:
             body["lifetime_sec"] = lifetime
         self._data = {**self._data, **self._client.json("PATCH", _core.path("v1", "sandboxes", self.id), json=body)}
@@ -218,6 +228,26 @@ class Sandbox:
         were ``refused``. Never a value.
         """
         return builtins.list(self._client.json("GET", _core.path("v1", "sandboxes", self.id, "secrets"))["secrets"])
+
+    def share(self, *, port: int | None = None, expires_in: int | None = None, note: str | None = None) -> dict[str, Any]:
+        """
+        A link that opens this sandbox's addresses for whoever has it: for a private sandbox (``private=True``), the
+        way in. Send ``url`` to a person (it opens in a browser and keeps working as they click around) or give it
+        to a webhook; a program sends ``token`` in the ``x-fibre-link`` header. Your app never sees the link. It
+        works for 24 hours unless ``expires_in`` (seconds, 30 days at most) says otherwise; ``port`` keeps it to one
+        published port. Returns ``id``, ``url``, ``token``, ``port``, ``note``, ``expires_at`` and ``private``; the
+        ``url`` and ``token`` are in this answer only.
+        """
+        body = {k: v for k, v in (("port", port), ("expires_in_sec", expires_in), ("note", note)) if v is not None}
+        return cast(dict[str, Any], self._client.json("POST", _core.path("v1", "sandboxes", self.id, "links"), json=body))
+
+    def links(self) -> builtins.list[dict[str, Any]]:
+        """This sandbox's live share links, newest first: what each opens, until when, when it was last used. Never a token."""
+        return builtins.list((self._client.json("GET", _core.path("v1", "sandboxes", self.id, "links")))["links"])
+
+    def revoke_link(self, id: str) -> None:
+        """Stop a share link working, by its ``id``."""
+        self._client.request("DELETE", _core.path("v1", "sandboxes", self.id, "links", id))
 
     def checkpoint(self, name: str | None = None, *, note: str | None = None) -> dict[str, Any]:
         """

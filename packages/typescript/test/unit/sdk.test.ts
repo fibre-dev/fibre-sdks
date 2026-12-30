@@ -349,6 +349,25 @@ describe("sandboxes and files", () => {
     await sbx.deleteCheckpoint("before-migration");
     expect([f.calls[6].method, f.calls[6].url.pathname]).toEqual(["DELETE", `/v1/sandboxes/${SBX.id}/checkpoints/before-migration`]);
   });
+  it("private addresses: private on create and update; share makes a link, links lists them, revokeLink stops one", async () => {
+    const info = { id: "0b0e2f6e-1111-4222-8333-444455556666", port: null, note: "for Sam", expires_at: "2026-12-31T09:00:00Z", last_used_at: null, created_at: "2026-12-30T09:00:00Z" };
+    const made = { ...info, token: "fl_abcdefghijklmnopqrstuvwxyzABCDEF", url: "https://sbx-0000000001--acme.fibre.run/?fibre_link=fl_abcdefghijklmnopqrstuvwxyzABCDEF", private: true };
+    const f = fake([{ status: 201, json: { ...SBX, private: true } }, { status: 201, json: made }, { status: 201, json: { ...made, port: 3000 } }, { json: { id: SBX.id, private: true, links: [info] } }, { json: { id: SBX.id, link: info.id, revoked: true } }, { json: { ...SBX, private: false } }]);
+    const sbx = await Sandbox.create({ private: true }, f.client());
+    expect(JSON.parse(f.calls[0].body as string)).toEqual({ private: true });
+    expect(sbx.private).toBe(true);
+    const link = await sbx.share({ note: "for Sam" });
+    expect([f.calls[1].method, f.calls[1].url.pathname, JSON.parse(f.calls[1].body as string)]).toEqual(["POST", `/v1/sandboxes/${SBX.id}/links`, { note: "for Sam" }]);
+    expect([link.url, link.token, link.port]).toEqual([made.url, made.token, null]);
+    expect((await sbx.share({ port: 3000, expiresIn: 3600 })).port).toBe(3000);
+    expect(JSON.parse(f.calls[2].body as string)).toEqual({ port: 3000, expires_in_sec: 3600 });
+    expect((await sbx.links()).map((l) => [l.id, l.note])).toEqual([[info.id, "for Sam"]]);
+    await sbx.revokeLink(info.id);
+    expect([f.calls[4].method, f.calls[4].url.pathname]).toEqual(["DELETE", `/v1/sandboxes/${SBX.id}/links/${info.id}`]);
+    await sbx.update({ private: false });
+    expect([f.calls[5].method, JSON.parse(f.calls[5].body as string), sbx.private]).toEqual(["PATCH", { private: false }, false]);
+  });
+
   it("adopt: a sandbox becomes what another one is now", async () => {
     const cp = { name: "cp-4", why: "rewind", note: "kept from sbx-0000000002", created_at: "2026-12-30T09:00:00Z" };
     const f = fake([{ json: SBX }, { json: { ...SBX, id: "sbx-0000000002" } }, { json: { id: SBX.id, adopted_from: "sbx-0000000002", checkpoint: cp, undo: "cp-3", status: "running" } }, { json: { id: SBX.id, adopted_from: "sbx-0000000002", checkpoint: cp, undo: null, status: "running" } }]);
