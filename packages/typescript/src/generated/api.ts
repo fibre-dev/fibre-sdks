@@ -283,6 +283,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sandboxes/{id}/schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A sandbox's schedules, with their next time and how the last run went */
+        get: operations["getV1SandboxesIdSchedules"];
+        put?: never;
+        /** Schedule a command: at each time of a cron expression (in a time zone), the sandbox wakes and runs it */
+        post: operations["postV1SandboxesIdSchedules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{id}/schedules/{sid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a schedule */
+        delete: operations["deleteV1SandboxesIdSchedulesSid"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{id}/schedules/{sid}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run a schedule now (it keeps its times) */
+        post: operations["postV1SandboxesIdSchedulesSidRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{id}/secrets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** This sandbox's secrets: how each is kept, whether it is blocked here, and how the sandbox used it (never a value) */
+        get: operations["getV1SandboxesIdSecrets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{id}/secrets/{name}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a protected secret away from this sandbox now: its requests no longer get the value */
+        post: operations["postV1SandboxesIdSecretsNameBlock"];
+        /** Give a blocked secret back to this sandbox */
+        delete: operations["deleteV1SandboxesIdSecretsNameBlock"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/snapshots": {
         parameters: {
             query?: never;
@@ -413,10 +500,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List secrets: names, versions and times, never values */
+        /** List secrets: names, modes, hosts, versions and times, never values */
         get: operations["getV1Secrets"];
         put?: never;
-        /** Set a secret: create it, or replace its value (a new version). The value is never answered again */
+        /** Set a secret: create it, or replace its value (a new version; running sandboxes that use it get the new value at once). The value is never answered again */
         post: operations["postV1Secrets"];
         delete?: never;
         options?: never;
@@ -431,7 +518,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One secret's name, version and times (never its value) */
+        /** One secret's name, mode, hosts, version and times (never its value) */
         get: operations["getV1SecretsName"];
         put?: never;
         post?: never;
@@ -744,7 +831,7 @@ export interface components {
              * @description Stable: programs branch on it
              * @enum {string}
              */
-            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "invalid_grant" | "invalid_ssh_key" | "ssh_key_exists" | "ssh_key_limit" | "ssh_key_not_found" | "sandbox_not_found" | "service_not_found" | "exec_timeout" | "memory_in_use" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "sandbox_unreachable" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "snapshot_not_stored" | "snapshots_uploading" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
+            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "invalid_grant" | "invalid_ssh_key" | "ssh_key_exists" | "ssh_key_limit" | "ssh_key_not_found" | "sandbox_not_found" | "service_not_found" | "exec_timeout" | "invalid_schedule" | "schedule_limit" | "schedule_not_found" | "memory_in_use" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "sandbox_unreachable" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "snapshot_not_stored" | "snapshots_uploading" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "secret_blocked" | "secret_host_blocked" | "secret_hosts_required" | "secret_unreadable" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
             /** @description As in the X-Request-Id header */
             request_id: string;
             /** Format: uri */
@@ -781,6 +868,12 @@ export interface components {
             };
             /** @description The stored secrets it gets as environment variables, by name (never their values) */
             secrets: string[];
+            /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills */
+            secret_bindings?: {
+                secret: string;
+                env?: string;
+                file?: string;
+            }[];
             hostname: string;
             /** Format: uri */
             url: string;
@@ -1058,6 +1151,12 @@ export interface operations {
                             };
                             /** @description The stored secrets it gets as environment variables, by name (never their values) */
                             secrets: string[];
+                            /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills */
+                            secret_bindings?: {
+                                secret: string;
+                                env?: string;
+                                file?: string;
+                            }[];
                             hostname: string;
                             /** Format: uri */
                             url: string;
@@ -1125,7 +1224,18 @@ export interface operations {
                     labels?: {
                         [key: string]: string;
                     };
-                    secrets?: string[];
+                    secrets?: (string | {
+                        secret: string;
+                        env?: string;
+                        file?: string;
+                    })[];
+                    secret_values?: {
+                        name: string;
+                        value: string;
+                        hosts?: string[];
+                        headers?: string[];
+                        direct?: boolean;
+                    }[];
                 };
             };
         };
@@ -1165,6 +1275,12 @@ export interface operations {
                         };
                         /** @description The stored secrets it gets as environment variables, by name (never their values) */
                         secrets: string[];
+                        /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills */
+                        secret_bindings?: {
+                            secret: string;
+                            env?: string;
+                            file?: string;
+                        }[];
                         hostname: string;
                         /** Format: uri */
                         url: string;
@@ -1253,6 +1369,12 @@ export interface operations {
                         };
                         /** @description The stored secrets it gets as environment variables, by name (never their values) */
                         secrets: string[];
+                        /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills */
+                        secret_bindings?: {
+                            secret: string;
+                            env?: string;
+                            file?: string;
+                        }[];
                         hostname: string;
                         /** Format: uri */
                         url: string;
@@ -1375,6 +1497,12 @@ export interface operations {
                         };
                         /** @description The stored secrets it gets as environment variables, by name (never their values) */
                         secrets: string[];
+                        /** @description Only when a secret is not simply under its own name: the variable (env) or the file each one fills */
+                        secret_bindings?: {
+                            secret: string;
+                            env?: string;
+                            file?: string;
+                        }[];
                         hostname: string;
                         /** Format: uri */
                         url: string;
@@ -2194,6 +2322,358 @@ export interface operations {
             };
         };
     };
+    getV1SandboxesIdSchedules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        schedules: ({
+                            id: string;
+                            cron: string;
+                            timezone: string;
+                            command: string[];
+                            cwd: string | null;
+                            secrets: string[];
+                            next_run_at: string;
+                            last_run: ({
+                                at: string;
+                                /** @enum {string} */
+                                status: "running" | "exited" | "failed" | "refused";
+                                exit_code: number | null;
+                                output: string;
+                                error: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            }) | null;
+                            created_at: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postV1SandboxesIdSchedules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cron: string;
+                    timezone?: string;
+                    command: string | string[];
+                    cwd?: string;
+                    secrets?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        schedule: {
+                            id: string;
+                            cron: string;
+                            timezone: string;
+                            command: string[];
+                            cwd: string | null;
+                            secrets: string[];
+                            next_run_at: string;
+                            last_run: ({
+                                at: string;
+                                /** @enum {string} */
+                                status: "running" | "exited" | "failed" | "refused";
+                                exit_code: number | null;
+                                output: string;
+                                error: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            }) | null;
+                            created_at: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteV1SandboxesIdSchedulesSid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        deleted: true;
+                        id: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postV1SandboxesIdSchedulesSidRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        schedule: {
+                            id: string;
+                            cron: string;
+                            timezone: string;
+                            command: string[];
+                            cwd: string | null;
+                            secrets: string[];
+                            next_run_at: string;
+                            last_run: ({
+                                at: string;
+                                /** @enum {string} */
+                                status: "running" | "exited" | "failed" | "refused";
+                                exit_code: number | null;
+                                output: string;
+                                error: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            }) | null;
+                            created_at: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getV1SandboxesIdSecrets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        secrets: ({
+                            name: string;
+                            /** @enum {string} */
+                            mode: "protected" | "direct";
+                            /** @description Where a protected secret may be sent */
+                            hosts: string[];
+                            headers: string[];
+                            /**
+                             * @description organization: a stored secret; sandbox: given to this sandbox alone when it was made (secret_values)
+                             * @enum {string}
+                             */
+                            scope: "organization" | "sandbox";
+                            /** @description Taken away from this sandbox with block */
+                            blocked: boolean;
+                            /** @description Requests of this sandbox the value was added to */
+                            requests: number;
+                            /** @description Requests refused because the stand-in was sent where the value is not added (a URL, another header, another host) */
+                            refused: number;
+                            last_used_at: string | null;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postV1SandboxesIdSecretsNameBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        secret: string;
+                        /** @constant */
+                        blocked: true;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteV1SandboxesIdSecretsNameBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        secret: string;
+                        /** @constant */
+                        blocked: false;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getV1Snapshots: {
         parameters: {
             query?: never;
@@ -2707,7 +3187,18 @@ export interface operations {
                     "application/json": {
                         secrets: ({
                             name: string;
+                            /**
+                             * @description protected: the sandbox holds a stand-in and Fibre adds the value to requests to its hosts; direct: the value is in the sandbox
+                             * @enum {string}
+                             */
+                            mode: "protected" | "direct";
+                            /** @description Where a protected secret may be sent */
+                            hosts: string[];
+                            /** @description Header names of its own a protected secret is also added in, beside the common credential headers */
+                            headers: string[];
                             version: number;
+                            /** @description When a sandbox last sent it (protected secrets) */
+                            last_used_at: string | null;
                             created_at: string;
                             updated_at: string;
                         } & {
@@ -2741,6 +3232,12 @@ export interface operations {
                 "application/json": {
                     name: string;
                     value: string;
+                    /** @description Where the secret may be sent (api.example.com, or *.example.com for its subdomains). The sandbox holds a stand-in; Fibre adds the value to requests to these hosts only. Well-known names know theirs */
+                    hosts?: string[];
+                    /** @description Header names the service takes this key in, when it is not Authorization, x-api-key or another common one (for example x-shopify-access-token). Fibre adds the value there too */
+                    headers?: string[];
+                    /** @description The value itself inside the sandbox, as an environment variable (a database password, an SSH key) */
+                    direct?: boolean;
                 };
             };
         };
@@ -2753,7 +3250,18 @@ export interface operations {
                 content: {
                     "application/json": {
                         name: string;
+                        /**
+                         * @description protected: the sandbox holds a stand-in and Fibre adds the value to requests to its hosts; direct: the value is in the sandbox
+                         * @enum {string}
+                         */
+                        mode: "protected" | "direct";
+                        /** @description Where a protected secret may be sent */
+                        hosts: string[];
+                        /** @description Header names of its own a protected secret is also added in, beside the common credential headers */
+                        headers: string[];
                         version: number;
+                        /** @description When a sandbox last sent it (protected secrets) */
+                        last_used_at: string | null;
                         created_at: string;
                         updated_at: string;
                     } & {
@@ -2791,7 +3299,18 @@ export interface operations {
                 content: {
                     "application/json": {
                         name: string;
+                        /**
+                         * @description protected: the sandbox holds a stand-in and Fibre adds the value to requests to its hosts; direct: the value is in the sandbox
+                         * @enum {string}
+                         */
+                        mode: "protected" | "direct";
+                        /** @description Where a protected secret may be sent */
+                        hosts: string[];
+                        /** @description Header names of its own a protected secret is also added in, beside the common credential headers */
+                        headers: string[];
                         version: number;
+                        /** @description When a sandbox last sent it (protected secrets) */
+                        last_used_at: string | null;
                         created_at: string;
                         updated_at: string;
                     } & {

@@ -43,6 +43,9 @@ class Error(TypedDict):
         'sandbox_not_found',
         'service_not_found',
         'exec_timeout',
+        'invalid_schedule',
+        'schedule_limit',
+        'schedule_not_found',
         'memory_in_use',
         'sandbox_limit',
         'size_too_large',
@@ -112,6 +115,10 @@ class Error(TypedDict):
         'spend_limit',
         'org_limit',
         'billing_error',
+        'secret_blocked',
+        'secret_host_blocked',
+        'secret_hosts_required',
+        'secret_unreadable',
         'billing_not_configured',
         'billing_provider_error',
         'invalid_plan',
@@ -120,6 +127,12 @@ class Error(TypedDict):
     ]
     request_id: str
     docs_url: str
+
+
+class SecretBinding(TypedDict):
+    secret: str
+    env: NotRequired[str]
+    file: NotRequired[str]
 
 
 class Sandbox(TypedDict):
@@ -139,6 +152,7 @@ class Sandbox(TypedDict):
     network: dict[str, Any] | None
     labels: dict[str, str]
     secrets: list[str]
+    secret_bindings: NotRequired[list[SecretBinding]]
     hostname: str
     url: str
     public_ports: list[int]
