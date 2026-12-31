@@ -401,6 +401,23 @@ def test_checkpoints_and_rewind_save_a_sandbox_list_its_save_points_go_back_to_o
     assert (fake.calls[6].method, fake.calls[6].url.path) == ("DELETE", f"/v1/sandboxes/{SBX['id']}/checkpoints/before-migration")
 
 
+def test_schedules_add_list_run_delete() -> None:
+    s = {"id": "0b0e2f6e-1111-4222-8333-444455556666", "cron": "0 7 * * 1-5", "timezone": "Europe/Paris", "command": "npm run report", "cwd": None,
+         "secrets": [], "next_run_at": "2027-01-04T06:00:00Z", "last_run": None, "created_at": "2026-12-31T00:00:00Z"}
+    ran = {**s, "last_run": {"at": "x", "status": "running", "exit_code": None, "output": "", "error": None}}
+    fake = Fake([SBX, (201, s), {"schedules": [s]}, (202, {"schedule": ran}), {"id": s["id"], "deleted": True}])
+    sbx = Sandbox.get(SBX["id"], client=fake.client())
+    made = sbx.schedule("0 7 * * 1-5", "npm run report", timezone="Europe/Paris")
+    assert (fake.calls[1].method, fake.calls[1].url.path, json.loads(fake.calls[1].content)) == (
+        "POST", f"/v1/sandboxes/{SBX['id']}/schedules", {"cron": "0 7 * * 1-5", "command": "npm run report", "timezone": "Europe/Paris"})
+    assert made["next_run_at"] == "2027-01-04T06:00:00Z"
+    assert [x["cron"] for x in sbx.schedules()] == ["0 7 * * 1-5"]
+    assert sbx.run_schedule(s["id"])["last_run"]["status"] == "running"
+    assert (fake.calls[3].method, fake.calls[3].url.path) == ("POST", f"/v1/sandboxes/{SBX['id']}/schedules/{s['id']}/run")
+    sbx.delete_schedule(s["id"])
+    assert (fake.calls[4].method, fake.calls[4].url.path) == ("DELETE", f"/v1/sandboxes/{SBX['id']}/schedules/{s['id']}")
+
+
 def test_stats_of_one_and_of_all_and_activity() -> None:
     st = {"id": SBX["id"], "name": "my-app", "status": "running", "runtime": "standard", "vcpus": 2, "awake_since": "2026-12-30T09:00:00Z", "awake_seconds": 60,
           "cpu_percent": 166.6, "memory_mb": 720, "memory_limit_mb": 4096, "disk_mb": 300, "network_rx_bytes": 6494, "network_tx_bytes": 1823,

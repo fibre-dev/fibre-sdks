@@ -140,6 +140,20 @@ export interface ActivityItem {
   [field: string]: unknown;
 }
 
+/** A command run in a sandbox at the times of a cron expression; a sleeping sandbox wakes for each run. */
+export interface Schedule {
+  id: string;
+  cron: string;
+  timezone: string;
+  command: string | string[];
+  cwd: string | null;
+  secrets: string[];
+  next_run_at: string;
+  /** The last run: `exited`, `failed`, `running` or `refused`, its exit code and the end of its output. */
+  last_run: { at: string; status: string; exit_code: number | null; output: string; error: string | null } | null;
+  created_at: string;
+}
+
 /** A share link to a sandbox's addresses, as listed: never its token. */
 export interface ShareLinkInfo {
   id: string;
@@ -358,6 +372,31 @@ export class Sandbox {
     const r = await this.run(["sh", "-c", WAIT_PORT, "fibre-wait-port", String(port), String(Math.ceil(timeout))], { timeout: timeout + 30 });
     if (r.exitCode === 124) throw new TimeoutError(`Nothing listens on port ${port} in ${this.id} after ${timeout} s`, { status: 0, code: "timeout" });
     if (r.exitCode !== 0) throw new FibreError(`Waiting for port ${port} failed: ${r.stderr.trim() || `exit ${r.exitCode}`}`, { status: 0, code: "wait_failed" });
+  }
+
+  /**
+   * Run a command in this sandbox at the times of a cron expression (`"0 7 * * 1-5"`, `"@hourly"`), in `timezone`
+   * (UTC unless given). A sleeping sandbox wakes for each run and sleeps again after; the last run's outcome is kept.
+   * A string runs in `sh -c`; `secrets` are stored secrets given to each run by name.
+   */
+  async schedule(o: { cron: string; command: CommandLine; timezone?: string; cwd?: string; secrets?: string[] }): Promise<Schedule> {
+    return this.#client.json<Schedule>("POST", `/v1/sandboxes/${this.id}/schedules`, {
+      body: { cron: o.cron, command: o.command, timezone: o.timezone, cwd: o.cwd, secrets: o.secrets },
+    });
+  }
+
+  /** This sandbox's schedules, each with its next run and its last run's outcome. */
+  async schedules(): Promise<Schedule[]> {
+    return (await this.#client.json<{ schedules: Schedule[] }>("GET", `/v1/sandboxes/${this.id}/schedules`)).schedules;
+  }
+
+  /** Run a schedule now, besides its times; its outcome lands in `last_run`. */
+  async runSchedule(id: string): Promise<Schedule> {
+    return (await this.#client.json<{ schedule: Schedule }>("POST", `/v1/sandboxes/${this.id}/schedules/${encodeURIComponent(id)}/run`)).schedule;
+  }
+
+  async deleteSchedule(id: string): Promise<void> {
+    await this.#client.fetch("DELETE", `/v1/sandboxes/${this.id}/schedules/${encodeURIComponent(id)}`);
   }
 
   /**

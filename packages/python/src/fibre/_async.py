@@ -245,6 +245,28 @@ class AsyncSandbox:
         """
         return builtins.list((await self._client.json("GET", _core.path("v1", "sandboxes", self.id, "secrets")))["secrets"])
 
+    async def schedule(self, cron: str, command: CommandLine, *, timezone: str | None = None, cwd: str | None = None,
+                 secrets: builtins.list[str] | None = None) -> dict[str, Any]:
+        """
+        Run a command in this sandbox at the times of a cron expression (``"0 7 * * 1-5"``, ``"@hourly"``), in
+        ``timezone`` (UTC unless given). A sleeping sandbox wakes for each run and sleeps again after; the last run's
+        outcome is kept. A string runs in ``sh -c``; ``secrets`` are stored secrets given to each run by name.
+        """
+        body = _core.compact({"cron": cron, "command": command if isinstance(command, str) else builtins.list(command), "timezone": timezone,
+                              "cwd": cwd, "secrets": builtins.list(secrets) if secrets is not None else None})
+        return cast(dict[str, Any], await self._client.json("POST", _core.path("v1", "sandboxes", self.id, "schedules"), json=body))
+
+    async def schedules(self) -> builtins.list[dict[str, Any]]:
+        """This sandbox's schedules, each with ``next_run_at`` and ``last_run`` (``status``, ``exit_code``, ``output``)."""
+        return builtins.list((await self._client.json("GET", _core.path("v1", "sandboxes", self.id, "schedules")))["schedules"])
+
+    async def run_schedule(self, id: str) -> dict[str, Any]:
+        """Run a schedule now, besides its times; its outcome lands in ``last_run``."""
+        return cast(dict[str, Any], (await self._client.json("POST", _core.path("v1", "sandboxes", self.id, "schedules", id, "run")))["schedule"])
+
+    async def delete_schedule(self, id: str) -> None:
+        await self._client.request("DELETE", _core.path("v1", "sandboxes", self.id, "schedules", id))
+
     async def wait_for_port(self, port: int, *, timeout: float = 30) -> None:
         """
         Wait until a program in the sandbox listens on ``port`` (on any address): after starting a server, before

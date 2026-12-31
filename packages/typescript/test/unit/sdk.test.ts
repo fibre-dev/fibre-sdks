@@ -354,6 +354,20 @@ describe("sandboxes and files", () => {
     await sbx.deleteCheckpoint("before-migration");
     expect([f.calls[6].method, f.calls[6].url.pathname]).toEqual(["DELETE", `/v1/sandboxes/${SBX.id}/checkpoints/before-migration`]);
   });
+  it("schedules: add one, list them, run one now, delete one", async () => {
+    const s = { id: "0b0e2f6e-1111-4222-8333-444455556666", cron: "0 7 * * 1-5", timezone: "Europe/Paris", command: "npm run report", cwd: null, secrets: [], next_run_at: "2027-01-04T06:00:00Z", last_run: null, created_at: "2026-12-31T00:00:00Z" };
+    const f = fake([{ json: SBX }, { status: 201, json: s }, { json: { schedules: [s] } }, { status: 202, json: { schedule: { ...s, last_run: { at: "x", status: "running", exit_code: null, output: "", error: null } } } }, { json: { id: s.id, deleted: true } }]);
+    const sbx = await Sandbox.get(SBX.id, f.client());
+    const made = await sbx.schedule({ cron: "0 7 * * 1-5", command: "npm run report", timezone: "Europe/Paris" });
+    expect([f.calls[1].method, f.calls[1].url.pathname, JSON.parse(f.calls[1].body as string)]).toEqual(["POST", `/v1/sandboxes/${SBX.id}/schedules`, { cron: "0 7 * * 1-5", command: "npm run report", timezone: "Europe/Paris" }]);
+    expect(made.next_run_at).toBe("2027-01-04T06:00:00Z");
+    expect((await sbx.schedules()).map((x) => x.cron)).toEqual(["0 7 * * 1-5"]);
+    expect((await sbx.runSchedule(s.id)).last_run?.status).toBe("running");
+    expect([f.calls[3].method, f.calls[3].url.pathname]).toEqual(["POST", `/v1/sandboxes/${SBX.id}/schedules/${s.id}/run`]);
+    await sbx.deleteSchedule(s.id);
+    expect([f.calls[4].method, f.calls[4].url.pathname]).toEqual(["DELETE", `/v1/sandboxes/${SBX.id}/schedules/${s.id}`]);
+  });
+
   it("stats of one and of all (by labels), and activity with its page", async () => {
     const st = { id: SBX.id, name: "my-app", status: "running", runtime: "standard", vcpus: 2, awake_since: "2026-12-30T09:00:00Z", awake_seconds: 60, cpu_percent: 166.6, memory_mb: 720, memory_limit_mb: 4096, disk_mb: 300, network_rx_bytes: 6494, network_tx_bytes: 1823, cost: { this_wake: 0.0004, today: 0.01, total: 0.43 } };
     const item = { at: "2026-12-30T09:00:00Z", kind: "woke", reason: "request", text: "woke: a request to its address" };
