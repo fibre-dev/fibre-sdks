@@ -36,6 +36,15 @@ class Error(TypedDict):
         'api_key_not_found',
         'key_resource_not_found',
         'invalid_grant',
+        'role_forbidden',
+        'member_not_found',
+        'owner_protected',
+        'cannot_change_self',
+        'already_member',
+        'invite_pending',
+        'invite_not_found',
+        'invite_other_address',
+        'account_not_found',
         'invalid_ssh_key',
         'ssh_key_exists',
         'ssh_key_limit',
@@ -267,6 +276,10 @@ class ApiKey(TypedDict):
     last_used_at: str | None
     expires_at: str | None
     scopes: list[str]
+    resource: str | None
+    for_account: bool
+    made_by: str | None
+    yours: bool
 
 
 class Webhook(TypedDict):
