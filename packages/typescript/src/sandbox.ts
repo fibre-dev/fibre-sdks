@@ -380,9 +380,10 @@ export class Sandbox {
    * A string runs in `sh -c`; `secrets` are stored secrets given to each run by name.
    */
   async schedule(o: { cron: string; command: CommandLine; timezone?: string; cwd?: string; secrets?: string[] }): Promise<Schedule> {
-    return this.#client.json<Schedule>("POST", `/v1/sandboxes/${this.id}/schedules`, {
+    const r = await this.#client.json<{ schedule: Schedule }>("POST", `/v1/sandboxes/${this.id}/schedules`, {
       body: { cron: o.cron, command: o.command, timezone: o.timezone, cwd: o.cwd, secrets: o.secrets },
     });
+    return r.schedule;
   }
 
   /** This sandbox's schedules, each with its next run and its last run's outcome. */

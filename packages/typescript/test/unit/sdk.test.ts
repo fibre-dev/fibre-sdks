@@ -356,7 +356,7 @@ describe("sandboxes and files", () => {
   });
   it("schedules: add one, list them, run one now, delete one", async () => {
     const s = { id: "0b0e2f6e-1111-4222-8333-444455556666", cron: "0 7 * * 1-5", timezone: "Europe/Paris", command: "npm run report", cwd: null, secrets: [], next_run_at: "2027-01-04T06:00:00Z", last_run: null, created_at: "2026-12-31T00:00:00Z" };
-    const f = fake([{ json: SBX }, { status: 201, json: s }, { json: { schedules: [s] } }, { status: 202, json: { schedule: { ...s, last_run: { at: "x", status: "running", exit_code: null, output: "", error: null } } } }, { json: { id: s.id, deleted: true } }]);
+    const f = fake([{ json: SBX }, { status: 201, json: { schedule: s } }, { json: { schedules: [s] } }, { status: 202, json: { schedule: { ...s, last_run: { at: "x", status: "running", exit_code: null, output: "", error: null } } } }, { json: { id: s.id, deleted: true } }]);
     const sbx = await Sandbox.get(SBX.id, f.client());
     const made = await sbx.schedule({ cron: "0 7 * * 1-5", command: "npm run report", timezone: "Europe/Paris" });
     expect([f.calls[1].method, f.calls[1].url.pathname, JSON.parse(f.calls[1].body as string)]).toEqual(["POST", `/v1/sandboxes/${SBX.id}/schedules`, { cron: "0 7 * * 1-5", command: "npm run report", timezone: "Europe/Paris" }]);

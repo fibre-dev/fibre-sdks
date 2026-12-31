@@ -254,7 +254,7 @@ class AsyncSandbox:
         """
         body = _core.compact({"cron": cron, "command": command if isinstance(command, str) else builtins.list(command), "timezone": timezone,
                               "cwd": cwd, "secrets": builtins.list(secrets) if secrets is not None else None})
-        return cast(dict[str, Any], await self._client.json("POST", _core.path("v1", "sandboxes", self.id, "schedules"), json=body))
+        return cast(dict[str, Any], (await self._client.json("POST", _core.path("v1", "sandboxes", self.id, "schedules"), json=body))["schedule"])
 
     async def schedules(self) -> builtins.list[dict[str, Any]]:
         """This sandbox's schedules, each with ``next_run_at`` and ``last_run`` (``status``, ``exit_code``, ``output``)."""

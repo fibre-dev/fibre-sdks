@@ -405,7 +405,7 @@ def test_schedules_add_list_run_delete() -> None:
     s = {"id": "0b0e2f6e-1111-4222-8333-444455556666", "cron": "0 7 * * 1-5", "timezone": "Europe/Paris", "command": "npm run report", "cwd": None,
          "secrets": [], "next_run_at": "2027-01-04T06:00:00Z", "last_run": None, "created_at": "2026-12-31T00:00:00Z"}
     ran = {**s, "last_run": {"at": "x", "status": "running", "exit_code": None, "output": "", "error": None}}
-    fake = Fake([SBX, (201, s), {"schedules": [s]}, (202, {"schedule": ran}), {"id": s["id"], "deleted": True}])
+    fake = Fake([SBX, (201, {"schedule": s}), {"schedules": [s]}, (202, {"schedule": ran}), {"id": s["id"], "deleted": True}])
     sbx = Sandbox.get(SBX["id"], client=fake.client())
     made = sbx.schedule("0 7 * * 1-5", "npm run report", timezone="Europe/Paris")
     assert (fake.calls[1].method, fake.calls[1].url.path, json.loads(fake.calls[1].content)) == (
