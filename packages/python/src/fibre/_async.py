@@ -424,18 +424,23 @@ class AsyncSandbox:
                 yield line
 
     async def spawn(self, cmd: CommandLine, *, cwd: str | None = None, env: dict[str, str] | None = None, secrets: builtins.list[str] | None = None,
-              keep: bool | None = None, stdin: bool | None = None, timeout_sec: int | None = None) -> AsyncCommand:
+              keep: bool | None = None, stdin: bool | None = None, timeout_sec: int | None = None, name: str | None = None,
+              restart: bool | None = None, max_restarts: int | None = None) -> AsyncCommand:
         """
         Start a command in the background and get it at once: follow its ``output()``, ``wait()`` for it,
         ``write()`` to it, ``kill()`` it, or find it again later with ``command(id)``. With ``keep=True`` it runs on
         its own and carries on across the sandbox's sleep: start dev servers, databases and daemons this way. (On the
-        ``standard`` runtime, a program still running at a sleep is kept only if it was started with ``keep``.)
+        ``standard`` runtime, a program still running at a sleep is kept only if it was started with ``keep``.) With
+        ``name`` you find it again by name, and with ``restart=True`` it is started again whenever it fails (waiting 1 s
+        doubling to 30 s, at most ``max_restarts`` times, no limit by default): ``sbx.spawn("npm run dev", name="web",
+        restart=True)``, later ``sbx.command("web")``.
         """
-        body = _core.spawn_body(cmd, cwd=cwd, env=env, secrets=secrets, keep=keep, stdin=stdin, timeout_sec=timeout_sec)
+        body = _core.spawn_body(cmd, cwd=cwd, env=env, secrets=secrets, keep=keep, stdin=stdin, timeout_sec=timeout_sec,
+                                name=name, restart=restart, max_restarts=max_restarts)
         return AsyncCommand(self._client, self.id, await self._client.json("POST", _core.path("v1", "sandboxes", self.id, "commands"), json=body))
 
     async def command(self, id: str) -> AsyncCommand:
-        """A command started earlier, by its ID (from this or another process)."""
+        """A command started earlier, by its ID or its name (from this or another process)."""
         return AsyncCommand(self._client, self.id, await self._client.json("GET", _core.path("v1", "sandboxes", self.id, "commands", id)))
 
     async def commands(self) -> builtins.list[AsyncCommand]:
@@ -506,8 +511,23 @@ class AsyncCommand:
 
     @property
     def log(self) -> str | None:
-        """A kept command's output file in the sandbox (read it with ``sandbox.files.read``)."""
+        """A kept command's output file in the sandbox (``output()`` reads it too)."""
         return self._data.get("log")
+
+    @property
+    def name(self) -> str | None:
+        """The name it was started with, if any."""
+        return self._data.get("name")
+
+    @property
+    def alive(self) -> bool | None:
+        """A kept command, as last looked at: is it running in the sandbox now."""
+        return self._data.get("alive")
+
+    @property
+    def restarts(self) -> int:
+        """Started with ``restart``: how many times it has been started again so far."""
+        return self._data.get("restarts") or 0
 
     @property
     def data(self) -> CommandData:

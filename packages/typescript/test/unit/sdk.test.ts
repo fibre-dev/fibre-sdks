@@ -246,6 +246,21 @@ describe("sandboxes and files", () => {
     expect(f.calls[0].body).toEqual(new Uint8Array([0, 1, 2]));
   });
 
+  it("named commands that restart: spawn sends name, restart (kept) and max_restarts; found again by name", async () => {
+    const named = { ...CMD, command_id: "c2", status: "detached", name: "web", restart: true, alive: true, restarts: 2, last_exit: 1 };
+    const f = fake([{ json: SBX }, { status: 201, json: named }, { json: named }]);
+    const sbx = await Sandbox.create({}, f.client());
+    const c = await sbx.spawn("npm run dev", { name: "web", restart: true, maxRestarts: 5 });
+    expect(JSON.parse(f.calls[1].body as string)).toMatchObject({ name: "web", restart: true, keep: true, max_restarts: 5 });
+    expect([c.name, c.alive, c.restarts]).toEqual(["web", true, 2]);
+    await sbx.command("web");
+    expect(f.calls[2].url.pathname).toBe(`/v1/sandboxes/${SBX.id}/commands/web`);
+    const plain = fake([{ json: SBX }, { status: 201, json: CMD }]);
+    await (await Sandbox.create({}, plain.client())).spawn("true");
+    const body = JSON.parse(plain.calls[1].body as string);
+    expect(["name", "restart", "max_restarts", "keep"].filter((k) => k in body)).toEqual([]);
+  });
+
   it("secrets: named on create and on a command, and set / list / get / delete", async () => {
     const info = { name: "OPENAI_API_KEY", version: 1, created_at: "2026-11-21T00:00:00Z", updated_at: "2026-11-21T00:00:00Z" };
     const f = fake([{ json: { ...SBX, secrets: ["OPENAI_API_KEY"] } }, { json: CMD }, { status: 201, json: info }, { json: { secrets: [info] } }, { json: info }, { json: { name: "OPENAI_API_KEY", deleted: true } }]);

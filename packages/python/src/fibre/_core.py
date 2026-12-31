@@ -113,9 +113,10 @@ def create_body(
 
 
 def spawn_body(cmd: CommandLine, *, cwd: str | None, env: dict[str, str] | None, secrets: Sequence[str] | None, keep: bool | None, stdin: bool | None,
-               timeout_sec: int | None) -> dict[str, Any]:
-    return compact({"command": argv(cmd), "cwd": cwd, "env": env, "secrets": list(secrets) if secrets is not None else None, "keep": keep, "stdin": stdin,
-                    "timeout_sec": timeout_sec})
+               timeout_sec: int | None, name: str | None = None, restart: bool | None = None, max_restarts: int | None = None) -> dict[str, Any]:
+    return compact({"command": argv(cmd), "cwd": cwd, "env": env, "secrets": list(secrets) if secrets is not None else None,
+                    "keep": True if restart else keep, "stdin": stdin, "timeout_sec": timeout_sec, "name": name, "restart": restart,
+                    "max_restarts": max_restarts})
 
 
 def list_params(labels: dict[str, str] | None, page_size: int | None, cursor: str | None) -> dict[str, Any]:

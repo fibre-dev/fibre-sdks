@@ -41,9 +41,21 @@ export class Command {
   get pid(): number | null {
     return this.#data.pid ?? null;
   }
-  /** A kept command's output file in the sandbox (read it with `sandbox.files.read`). */
+  /** A kept command's output file in the sandbox (`output()` reads it too). */
   get log(): string | null {
     return this.#data.log ?? null;
+  }
+  /** The name it was started with, if any. */
+  get name(): string | null {
+    return this.#data.name ?? null;
+  }
+  /** A kept command, as last looked at: is it running in the sandbox now. */
+  get alive(): boolean | null {
+    return this.#data.alive ?? null;
+  }
+  /** Started with `restart`: how many times it has been started again so far. */
+  get restarts(): number {
+    return this.#data.restarts ?? 0;
   }
   get data(): CommandData {
     return this.#data;

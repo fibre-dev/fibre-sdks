@@ -93,6 +93,9 @@ class Error(TypedDict):
         'snapshot_timeout',
         'snapshot_not_stored',
         'snapshots_uploading',
+        'signup_not_found',
+        'expired_token',
+        'slow_down',
         'link_required',
         'link_not_found',
         'link_limit',
@@ -186,6 +189,12 @@ class Command(TypedDict):
     keep: NotRequired[bool]
     pid: NotRequired[int | None]
     log: NotRequired[str | None]
+    name: NotRequired[str | None]
+    restart: NotRequired[bool]
+    max_restarts: NotRequired[int | None]
+    alive: NotRequired[bool]
+    restarts: NotRequired[int]
+    last_exit: NotRequired[int | None]
 
 
 class CommandLogLine1(TypedDict):

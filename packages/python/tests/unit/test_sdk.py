@@ -325,6 +325,21 @@ def test_snapshot_browser_and_desktop_send_and_read_the_api_s_fields() -> None:
     assert fake.calls[-1].method == "DELETE" and fake.calls[-1].url.path == "/v1/snapshots/t1"
 
 
+def test_named_commands_that_restart() -> None:
+    named = {**CMD, "command_id": "c2", "status": "detached", "name": "web", "restart": True, "alive": True, "restarts": 2, "last_exit": 1}
+    fake = Fake([SBX, (201, named), named])
+    sbx = Sandbox.create(client=fake.client())
+    c = sbx.spawn("npm run dev", name="web", restart=True, max_restarts=5)
+    body = json.loads(fake.calls[1].content)
+    assert (body["name"], body["restart"], body["keep"], body["max_restarts"]) == ("web", True, True, 5)
+    assert (c.name, c.alive, c.restarts) == ("web", True, 2)
+    sbx.command("web")
+    assert fake.calls[2].url.path == f"/v1/sandboxes/{SBX['id']}/commands/web"
+    plain = Fake([SBX, (201, CMD)])
+    Sandbox.create(client=plain.client()).spawn("true")
+    assert not {"name", "restart", "max_restarts", "keep"} & set(json.loads(plain.calls[1].content))
+
+
 def test_secrets_named_on_create_and_on_a_command_and_set_list_get_delete() -> None:
     info = {"name": "OPENAI_API_KEY", "version": 1, "created_at": "2026-11-21T00:00:00Z", "updated_at": "2026-11-21T00:00:00Z"}
     fake = Fake([{**SBX, "secrets": ["OPENAI_API_KEY"]}, CMD, (201, info), {"secrets": [info]}, info, {"name": "OPENAI_API_KEY", "deleted": True}])

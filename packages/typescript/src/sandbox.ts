@@ -97,6 +97,12 @@ export interface SpawnOptions {
   stdin?: boolean;
   /** Seconds after which the sandbox stops it. */
   timeoutSec?: number;
+  /** A name to find it by in place of its ID (`command("web")`): lowercase letters, digits and `-`. */
+  name?: string;
+  /** Start it again when it exits with a non-zero code, waiting 1 s doubling to 30 s (implies `keep`). */
+  restart?: boolean;
+  /** With `restart`: at most this many times (0 or left out: no limit). */
+  maxRestarts?: number;
 }
 
 /** A save point of one sandbox. */
@@ -535,15 +541,20 @@ export class Sandbox {
    * Start a command in the background and get it at once: follow its `output()`, `wait()` for it, `write()` to it,
    * `kill()` it, or find it again later with `command(id)`. With `keep: true` it runs on its own and carries on
    * across the sandbox's sleep: start dev servers, databases and daemons this way. (On the `standard` runtime, a
-   * program still running at a sleep is kept only if it was started with `keep`.)
+   * program still running at a sleep is kept only if it was started with `keep`.) With `name` you find it again by
+   * name, and with `restart: true` it is started again whenever it fails:
+   * `sbx.spawn("npm run dev", { name: "web", restart: true })`, later `sbx.command("web")`.
    */
   async spawn(cmd: CommandLine, o: SpawnOptions = {}): Promise<Command> {
-    const body = { command: argv(cmd), cwd: o.cwd, env: o.env, secrets: o.secrets, keep: o.keep, stdin: o.stdin, timeout_sec: o.timeoutSec };
+    const body = {
+      command: argv(cmd), cwd: o.cwd, env: o.env, secrets: o.secrets, keep: o.keep || o.restart || undefined, stdin: o.stdin, timeout_sec: o.timeoutSec,
+      name: o.name, restart: o.restart, max_restarts: o.maxRestarts,
+    };
     const data = await this.#client.json<CommandData>("POST", `/v1/sandboxes/${this.id}/commands`, { body });
     return new Command(this.#client, this.id, data);
   }
 
-  /** A command started earlier, by its id (from this or another process). */
+  /** A command started earlier, by its ID or its name (from this or another process). */
   async command(id: string): Promise<Command> {
     const data = await this.#client.json<CommandData>("GET", `/v1/sandboxes/${this.id}/commands/${encodeURIComponent(id)}`);
     return new Command(this.#client, this.id, data);
