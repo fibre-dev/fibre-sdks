@@ -95,6 +95,38 @@ export interface Checkpoint {
   created_at: string;
 }
 
+/** What a sandbox is doing and costing now. Reading never wakes it; the resource fields are null while it sleeps. */
+export interface SandboxStats {
+  id: string;
+  name: string | null;
+  status: string;
+  runtime: string;
+  vcpus: number;
+  /** When this awake period began; null while asleep. */
+  awake_since: string | null;
+  awake_seconds: number | null;
+  /** CPU in use now, in percent of one core: up to `vcpus` × 100. */
+  cpu_percent: number | null;
+  memory_mb: number | null;
+  memory_limit_mb: number;
+  /** Disk its own files take. */
+  disk_mb: number | null;
+  network_rx_bytes: number | null;
+  network_tx_bytes: number | null;
+  /** In US dollars: this awake period so far (0 asleep), since midnight UTC, and since it was created. */
+  cost: { this_wake: number; today: number; total: number };
+}
+
+/** Something that happened to a sandbox. `kind`: woke (with `reason`), slept (with `awake_seconds` and `cost`),
+ * crashed, create, update, checkpoint, rewind, adopt, link_create, link_revoke, flagged, secret_refused. */
+export interface ActivityItem {
+  at: string;
+  kind: string;
+  /** What happened, in words: "woke: a request to its address", "slept (idle) after 22m 4s awake, $0.0040". */
+  text: string;
+  [field: string]: unknown;
+}
+
 /** A share link to a sandbox's addresses, as listed: never its token. */
 export interface ShareLinkInfo {
   id: string;
@@ -214,6 +246,16 @@ export class Sandbox {
     } while (cursor);
   }
 
+  /**
+   * What every sandbox is doing and costing now (at most 100: awake first), optionally by labels. Reading never
+   * wakes one. For a dashboard, or an agent that checks its own spending.
+   */
+  static async listStats(o: { labels?: Record<string, string> } = {}, client: Fibre = defaultClient()): Promise<SandboxStats[]> {
+    const query: Record<string, string> = {};
+    for (const [k, v] of Object.entries(o.labels ?? {})) query[`label.${k}`] = v;
+    return (await client.json<{ sandboxes: SandboxStats[] }>("GET", "/v1/sandboxes/stats", { query })).sandboxes;
+  }
+
   /** `running` while awake, `standby` while it sleeps. */
   get status(): string {
     return this.#data.status;
@@ -291,6 +333,23 @@ export class Sandbox {
    */
   async listSecrets(): Promise<SandboxSecret[]> {
     return (await this.#client.json<{ secrets: SandboxSecret[] }>("GET", `/v1/sandboxes/${this.id}/secrets`)).secrets;
+  }
+
+  /**
+   * What this sandbox is doing and costing now: CPU, memory, disk and network while it is awake, and its cost this
+   * awake period, today and in all. Reading never wakes it.
+   */
+  async stats(): Promise<SandboxStats> {
+    return this.#client.json<SandboxStats>("GET", `/v1/sandboxes/${this.id}/stats`);
+  }
+
+  /**
+   * What happened to this sandbox, newest first: when and why it woke, when it slept and what that cost, crashes,
+   * changes, checkpoints, share links and refused key requests. `before` (an item's `at`) gives the next page.
+   */
+  async activity(o: { limit?: number; before?: string } = {}): Promise<ActivityItem[]> {
+    const query: Record<string, string | number | undefined> = { limit: o.limit, before: o.before };
+    return (await this.#client.json<{ activity: ActivityItem[] }>("GET", `/v1/sandboxes/${this.id}/activity`, { query })).activity;
   }
 
   /**

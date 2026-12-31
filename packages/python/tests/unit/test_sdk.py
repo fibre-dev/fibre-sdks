@@ -396,6 +396,23 @@ def test_checkpoints_and_rewind_save_a_sandbox_list_its_save_points_go_back_to_o
     assert (fake.calls[6].method, fake.calls[6].url.path) == ("DELETE", f"/v1/sandboxes/{SBX['id']}/checkpoints/before-migration")
 
 
+def test_stats_of_one_and_of_all_and_activity() -> None:
+    st = {"id": SBX["id"], "name": "my-app", "status": "running", "runtime": "standard", "vcpus": 2, "awake_since": "2026-12-30T09:00:00Z", "awake_seconds": 60,
+          "cpu_percent": 166.6, "memory_mb": 720, "memory_limit_mb": 4096, "disk_mb": 300, "network_rx_bytes": 6494, "network_tx_bytes": 1823,
+          "cost": {"this_wake": 0.0004, "today": 0.01, "total": 0.43}}
+    item = {"at": "2026-12-30T09:00:00Z", "kind": "woke", "reason": "request", "text": "woke: a request to its address"}
+    fake = Fake([{"sandboxes": [st]}, SBX, st, {"id": SBX["id"], "activity": [item], "has_more": False}])
+    c = fake.client()
+    every = Sandbox.list_stats(labels={"team": "a"}, client=c)
+    assert (fake.calls[0].method, fake.calls[0].url.path, fake.calls[0].url.params.get("label.team"), every[0]["cpu_percent"]) == ("GET", "/v1/sandboxes/stats", "a", 166.6)
+    sbx = Sandbox.get(SBX["id"], client=c)
+    s = sbx.stats()
+    assert (fake.calls[2].url.path, s["cost"]["total"], s["memory_mb"]) == (f"/v1/sandboxes/{SBX['id']}/stats", 0.43, 720)
+    a = sbx.activity(limit=10, before="2026-12-31T00:00:00Z")
+    assert (fake.calls[3].url.path, fake.calls[3].url.params.get("limit"), fake.calls[3].url.params.get("before"), a[0]["text"]) == (
+        f"/v1/sandboxes/{SBX['id']}/activity", "10", "2026-12-31T00:00:00Z", "woke: a request to its address")
+
+
 def test_private_addresses_private_on_create_and_update_share_links_revoke() -> None:
     info = {"id": "0b0e2f6e-1111-4222-8333-444455556666", "port": None, "note": "for Sam", "expires_at": "2026-12-31T09:00:00Z", "last_used_at": None,
             "created_at": "2026-12-30T09:00:00Z"}

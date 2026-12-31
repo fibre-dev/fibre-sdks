@@ -439,6 +439,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sandboxes/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What every sandbox is doing and costing now: CPU, memory, disk and network of the awake ones, and each one's cost this awake period, today and in all. Reading never wakes a sandbox (at most 100: awake first) */
+        get: operations["getV1SandboxesStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{id}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the sandbox is doing and costing now: CPU, memory, disk and network when awake, and its cost this awake period, today and in all. Reading never wakes it */
+        get: operations["getV1SandboxesIdStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What happened to the sandbox, newest first: when and why it woke, when it slept and what that awake period cost, crashes, changes, checkpoints, rewinds, share links, and requests its secrets were refused */
+        get: operations["getV1SandboxesIdActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sandboxes/{id}/secrets/log": {
         parameters: {
             query?: never;
@@ -3027,7 +3078,7 @@ export interface operations {
                 "application/json": {
                     /** @description Only this published port's address; left out: every address of the sandbox */
                     port?: number;
-                    /** @description How long it works: 24 hours unless given, 30 days at most */
+                    /** @description How long it works: 24 hours unless given, a year at most */
                     expires_in_sec?: number;
                     /** @description Who or what it is for */
                     note?: string;
@@ -3092,6 +3143,187 @@ export interface operations {
                         link: string;
                         /** @constant */
                         revoked: true;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getV1SandboxesStats: {
+        parameters: {
+            query?: {
+                /** @description a label value, every one given must match */
+                "label.<key>"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sandboxes: ({
+                            id: string;
+                            name: string | null;
+                            status: string;
+                            runtime: string;
+                            vcpus: number;
+                            /** @description When this awake period began; null when asleep */
+                            awake_since: string | null;
+                            awake_seconds: number | null;
+                            /** @description CPU in use now, in percent of one core (up to vcpus × 100); null when asleep */
+                            cpu_percent: number | null;
+                            /** @description Memory in use now; null when asleep */
+                            memory_mb: number | null;
+                            memory_limit_mb: number;
+                            /** @description Disk its own files take; null when asleep */
+                            disk_mb: number | null;
+                            /** @description Bytes it received this awake period; null when asleep */
+                            network_rx_bytes: number | null;
+                            /** @description Bytes it sent this awake period; null when asleep */
+                            network_tx_bytes: number | null;
+                            cost: {
+                                /** @description This awake period so far, in US dollars: 0 when asleep */
+                                this_wake: number;
+                                /** @description Since midnight UTC, in US dollars */
+                                today: number;
+                                /** @description Since it was created, in US dollars */
+                                total: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getV1SandboxesIdStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string | null;
+                        status: string;
+                        runtime: string;
+                        vcpus: number;
+                        /** @description When this awake period began; null when asleep */
+                        awake_since: string | null;
+                        awake_seconds: number | null;
+                        /** @description CPU in use now, in percent of one core (up to vcpus × 100); null when asleep */
+                        cpu_percent: number | null;
+                        /** @description Memory in use now; null when asleep */
+                        memory_mb: number | null;
+                        memory_limit_mb: number;
+                        /** @description Disk its own files take; null when asleep */
+                        disk_mb: number | null;
+                        /** @description Bytes it received this awake period; null when asleep */
+                        network_rx_bytes: number | null;
+                        /** @description Bytes it sent this awake period; null when asleep */
+                        network_tx_bytes: number | null;
+                        cost: {
+                            /** @description This awake period so far, in US dollars: 0 when asleep */
+                            this_wake: number;
+                            /** @description Since midnight UTC, in US dollars */
+                            today: number;
+                            /** @description Since it was created, in US dollars */
+                            total: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getV1SandboxesIdActivity: {
+        parameters: {
+            query?: {
+                /** @description how many (50; at most 200) */
+                limit?: string;
+                /** @description only items before this time (ISO 8601): the last item's `at` gives the next page */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        activity: ({
+                            at: string;
+                            /** @description woke, slept, crashed, create, update, checkpoint, rewind, adopt, link_create, link_revoke, flagged, secret_refused */
+                            kind: string;
+                            /** @description What happened, in words */
+                            text: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        has_more: boolean;
                     } & {
                         [key: string]: unknown;
                     };

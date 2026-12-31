@@ -349,6 +349,20 @@ describe("sandboxes and files", () => {
     await sbx.deleteCheckpoint("before-migration");
     expect([f.calls[6].method, f.calls[6].url.pathname]).toEqual(["DELETE", `/v1/sandboxes/${SBX.id}/checkpoints/before-migration`]);
   });
+  it("stats of one and of all (by labels), and activity with its page", async () => {
+    const st = { id: SBX.id, name: "my-app", status: "running", runtime: "standard", vcpus: 2, awake_since: "2026-12-30T09:00:00Z", awake_seconds: 60, cpu_percent: 166.6, memory_mb: 720, memory_limit_mb: 4096, disk_mb: 300, network_rx_bytes: 6494, network_tx_bytes: 1823, cost: { this_wake: 0.0004, today: 0.01, total: 0.43 } };
+    const item = { at: "2026-12-30T09:00:00Z", kind: "woke", reason: "request", text: "woke: a request to its address" };
+    const f = fake([{ json: { sandboxes: [st] } }, { json: SBX }, { json: st }, { json: { id: SBX.id, activity: [item], has_more: false } }]);
+    const c = f.client();
+    const all = await Sandbox.listStats({ labels: { team: "a" } }, c);
+    expect([f.calls[0].method, f.calls[0].url.pathname, f.calls[0].url.searchParams.get("label.team"), all[0].cpu_percent]).toEqual(["GET", "/v1/sandboxes/stats", "a", 166.6]);
+    const sbx = await Sandbox.get(SBX.id, c);
+    const s = await sbx.stats();
+    expect([f.calls[2].url.pathname, s.cost.total, s.memory_mb]).toEqual([`/v1/sandboxes/${SBX.id}/stats`, 0.43, 720]);
+    const a = await sbx.activity({ limit: 10, before: "2026-12-31T00:00:00Z" });
+    expect([f.calls[3].url.pathname, f.calls[3].url.searchParams.get("limit"), f.calls[3].url.searchParams.get("before"), a[0].text]).toEqual([`/v1/sandboxes/${SBX.id}/activity`, "10", "2026-12-31T00:00:00Z", "woke: a request to its address"]);
+  });
+
   it("private addresses: private on create and update; share makes a link, links lists them, revokeLink stops one", async () => {
     const info = { id: "0b0e2f6e-1111-4222-8333-444455556666", port: null, note: "for Sam", expires_at: "2026-12-31T09:00:00Z", last_used_at: null, created_at: "2026-12-30T09:00:00Z" };
     const made = { ...info, token: "fl_abcdefghijklmnopqrstuvwxyzABCDEF", url: "https://sbx-0000000001--acme.fibre.run/?fibre_link=fl_abcdefghijklmnopqrstuvwxyzABCDEF", private: true };

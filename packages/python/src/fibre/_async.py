@@ -115,6 +115,16 @@ class AsyncSandbox:
         return cls(c, await c.json("GET", _core.path("v1", "sandboxes", id)))
 
     @classmethod
+    async def list_stats(cls, *, labels: dict[str, str] | None = None, client: AsyncFibre | None = None) -> builtins.list[dict[str, Any]]:
+        """
+        What every sandbox is doing and costing now (at most 100: awake first), optionally by labels. Reading never
+        wakes one. Each is a dict as ``stats()`` returns.
+        """
+        c = client or default_async_client()
+        params = {f"label.{k}": v for k, v in (labels or {}).items()}
+        return builtins.list((await c.json("GET", "/v1/sandboxes/stats", params=params))["sandboxes"])
+
+    @classmethod
     async def list(cls, *, labels: dict[str, str] | None = None, page_size: int | None = None, client: AsyncFibre | None = None) -> AsyncIterator[AsyncSandbox]:
         """Every sandbox of the account, newest first, optionally by labels; the pages are fetched as you go."""
         c = client or default_async_client()
@@ -231,6 +241,23 @@ class AsyncSandbox:
         were ``refused``. Never a value.
         """
         return builtins.list((await self._client.json("GET", _core.path("v1", "sandboxes", self.id, "secrets")))["secrets"])
+
+    async def stats(self) -> dict[str, Any]:
+        """
+        What this sandbox is doing and costing now. Reading never wakes it. ``cpu_percent`` (of one core, up to
+        ``vcpus`` × 100), ``memory_mb``, ``disk_mb``, ``network_rx_bytes``, ``network_tx_bytes`` and ``awake_seconds``
+        while awake (``None`` asleep), and ``cost``: ``this_wake``, ``today`` and ``total`` in US dollars.
+        """
+        return cast(dict[str, Any], await self._client.json("GET", _core.path("v1", "sandboxes", self.id, "stats")))
+
+    async def activity(self, *, limit: int | None = None, before: str | None = None) -> builtins.list[dict[str, Any]]:
+        """
+        What happened to this sandbox, newest first: when and why it woke, when it slept and what that cost, crashes,
+        changes, checkpoints, share links and refused key requests. Each has ``at``, ``kind`` and ``text``; ``before``
+        (an item's ``at``) gives the next page.
+        """
+        params = _core.compact({"limit": limit, "before": before})
+        return builtins.list((await self._client.json("GET", _core.path("v1", "sandboxes", self.id, "activity"), params=params))["activity"])
 
     async def share(self, *, port: int | None = None, expires_in: int | None = None, note: str | None = None) -> dict[str, Any]:
         """
