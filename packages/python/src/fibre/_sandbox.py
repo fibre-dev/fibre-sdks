@@ -56,6 +56,7 @@ class Sandbox:
         entrypoint: list[str] | None = None,
         ready: str | None = None,
         timeout: float = 300,
+        idempotency_key: str | None = None,
         client: Fibre | None = None,
     ) -> Sandbox:
         """
@@ -96,13 +97,15 @@ class Sandbox:
             listens on ``exposed_port`` (the default with an image of your own). Pass ``process`` for an image that
             serves nothing.
         :param timeout: seconds to wait for the answer (300): a first start of an image can take a while.
+        :param idempotency_key: your own key for this create, such as a job's ID: the same key again (a retried job, a
+            process that restarted) returns the sandbox the first call made instead of a second one.
         """
         c = client or default_client()
         body = _core.create_body(image=image, size=size, runtime=runtime, needs=needs, init=init, env=env, secrets=secrets, secret_values=secret_values, labels=labels, idle_timeout=idle_timeout,
                                  lifetime=lifetime, exposed_port=exposed_port, public_ports=public_ports, private=private, snapshot=snapshot, network=network, entrypoint=entrypoint, ready=ready)
         # the same key on a retry returns the first sandbox instead of making a second one. A 503 is not retried: it can
         # be a start that failed for good (a port that never opened), not a busy platform
-        data = c.json("POST", "/v1/sandboxes", json=body, headers={"idempotency-key": str(uuid.uuid4())}, retry="transient", timeout=timeout)
+        data = c.json("POST", "/v1/sandboxes", json=body, headers={"idempotency-key": idempotency_key or str(uuid.uuid4())}, retry="transient", timeout=timeout)
         return cls(c, data)
 
     @classmethod
@@ -238,6 +241,19 @@ class Sandbox:
         were ``refused``. Never a value.
         """
         return builtins.list(self._client.json("GET", _core.path("v1", "sandboxes", self.id, "secrets"))["secrets"])
+
+    def wait_for_port(self, port: int, *, timeout: float = 30) -> None:
+        """
+        Wait until a program in the sandbox listens on ``port`` (on any address): after starting a server, before
+        sending it requests. Raises ``FibreTimeoutError`` after ``timeout`` seconds (30).
+        """
+        if not isinstance(port, int) or not 1 <= port <= 65535:
+            raise ValueError(f"{port} is not a port")
+        r = self.run(["sh", "-c", _core.WAIT_PORT, "fibre-wait-port", str(port), str(int(-(-timeout // 1)))], timeout=timeout + 30)
+        if r.exit_code == 124:
+            raise FibreTimeoutError(f"Nothing listens on port {port} in {self.id} after {timeout:g} s")
+        if r.exit_code != 0:
+            raise FibreConnectionError(f"Waiting for port {port} failed: {r.stderr.strip() or f'exit {r.exit_code}'}")
 
     def stats(self) -> dict[str, Any]:
         """

@@ -2,7 +2,7 @@ import { defaultClient, type Fibre } from "./client.js";
 import { Command, ndjson } from "./command.js";
 import { Files } from "./files.js";
 import { Snapshot } from "./snapshot.js";
-import { ConnectionError, TimeoutError } from "./errors.js";
+import { ConnectionError, FibreError, TimeoutError, ValidationError } from "./errors.js";
 import { wireRules, type SandboxSecret, type SecretBinding, type SecretLogOptions, type SecretRequest, type SecretValue } from "./secret.js";
 import type { BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, Need, Runtime, SandboxData, Size, SnapshotData } from "./types.js";
 
@@ -64,7 +64,20 @@ export interface SandboxCreateOptions {
   ready?: "port" | "process";
   /** Seconds to wait for the answer (300): a first start of an image can take a while. */
   timeout?: number;
+  /**
+   * Your own key for this create, such as a job's ID: the same key again (a retried job, a process that restarted)
+   * returns the sandbox the first call made instead of a second one. Left out, a fresh key covers the SDK's own retries.
+   */
+  idempotencyKey?: string;
 }
+
+/** Waits until something listens on a port in the sandbox (research/dx/60-): the kernel's socket tables, any image. */
+const WAIT_PORT = `p=\$(printf '%04X' "\$1"); end=\$(( \$(date +%s) + \$2 ))
+while :; do
+  if grep -Eq "^ *[0-9]+: [0-9A-F]+:\$p [0-9A-F]+:0000 0A" /proc/net/tcp /proc/net/tcp6 2>/dev/null; then exit 0; fi
+  [ "\$(date +%s)" -ge "\$end" ] && exit 124
+  sleep 0.2
+done`;
 
 export interface SandboxListOptions {
   /** Only sandboxes with every one of these labels. */
@@ -222,7 +235,7 @@ export class Sandbox {
     // be a start that failed for good (a port that never opened), not a busy platform
     const data = await client.json<SandboxData>("POST", "/v1/sandboxes", {
       body,
-      headers: { "idempotency-key": crypto.randomUUID() },
+      headers: { "idempotency-key": o.idempotencyKey ?? crypto.randomUUID() },
       retry: "transient",
       timeout: o.timeout ?? 300,
     });
@@ -333,6 +346,18 @@ export class Sandbox {
    */
   async listSecrets(): Promise<SandboxSecret[]> {
     return (await this.#client.json<{ secrets: SandboxSecret[] }>("GET", `/v1/sandboxes/${this.id}/secrets`)).secrets;
+  }
+
+  /**
+   * Wait until a program in the sandbox listens on `port` (on any address): after starting a server, before sending it
+   * requests. Throws a `TimeoutError` after `timeout` seconds (30).
+   */
+  async waitForPort(port: number, o: { timeout?: number } = {}): Promise<void> {
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new ValidationError(`${port} is not a port`, { status: 0, code: "validation_failed" });
+    const timeout = o.timeout ?? 30;
+    const r = await this.run(["sh", "-c", WAIT_PORT, "fibre-wait-port", String(port), String(Math.ceil(timeout))], { timeout: timeout + 30 });
+    if (r.exitCode === 124) throw new TimeoutError(`Nothing listens on port ${port} in ${this.id} after ${timeout} s`, { status: 0, code: "timeout" });
+    if (r.exitCode !== 0) throw new FibreError(`Waiting for port ${port} failed: ${r.stderr.trim() || `exit ${r.exitCode}`}`, { status: 0, code: "wait_failed" });
   }
 
   /**

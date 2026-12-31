@@ -170,3 +170,12 @@ class Output:
         if not raw:
             return None
         return OutputChunk(stream=stream, raw=raw, data=self._text[stream].decode(raw))
+
+
+# Waits until something listens on a port in the sandbox (research/dx/60-): the kernel's socket tables, any image.
+WAIT_PORT = r"""p=$(printf '%04X' "$1"); end=$(( $(date +%s) + $2 ))
+while :; do
+  if grep -Eq "^ *[0-9]+: [0-9A-F]+:$p [0-9A-F]+:0000 0A" /proc/net/tcp /proc/net/tcp6 2>/dev/null; then exit 0; fi
+  [ "$(date +%s)" -ge "$end" ] && exit 124
+  sleep 0.2
+done"""

@@ -92,6 +92,11 @@ describe("client", () => {
     expect(g.calls[0].headers["idempotency-key"]).toBeTruthy();
     expect(g.calls[1].headers["idempotency-key"]).toBe(g.calls[0].headers["idempotency-key"]);
     expect(JSON.parse(g.calls[0].body as string)).toMatchObject({ labels: { a: "b" }, idle_timeout_sec: 60 });
+    // the caller's own key, as given: the same job run again gets the same sandbox
+    const h = fake([{ status: 201, json: SBX }]);
+    await Sandbox.create({ idempotencyKey: "job-42" }, h.client());
+    expect(h.calls[0].headers["idempotency-key"]).toBe("job-42");
+    expect(JSON.parse(h.calls[0].body as string)).not.toHaveProperty("idempotencyKey");
   });
 
   it("does not retry a create that failed with 503; the API's `error` is the whole message", async () => {

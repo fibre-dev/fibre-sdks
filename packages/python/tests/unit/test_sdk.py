@@ -134,6 +134,11 @@ def test_does_not_retry_a_command_start_and_retries_a_create_with_the_same_idemp
     keys = {c.headers["idempotency-key"] for c in fake.calls}
     assert len(fake.calls) == 3 and len(keys) == 1
     assert json.loads(fake.calls[0].content) == {"labels": {"a": "b"}}
+    # the caller's own key, as given: the same job run again gets the same sandbox
+    fake = Fake([SBX])
+    Sandbox.create(idempotency_key="job-42", client=fake.client())
+    assert fake.calls[0].headers["idempotency-key"] == "job-42"
+    assert "idempotency_key" not in json.loads(fake.calls[0].content)
 
 
 def test_does_not_retry_a_create_that_failed_with_503_and_the_error_is_the_whole_message() -> None:
