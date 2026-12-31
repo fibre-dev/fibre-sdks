@@ -45,6 +45,8 @@ class Error(TypedDict):
         'invite_not_found',
         'invite_other_address',
         'account_not_found',
+        'session_forbidden',
+        'browser_key_refused',
         'invalid_ssh_key',
         'ssh_key_exists',
         'ssh_key_limit',

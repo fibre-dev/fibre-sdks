@@ -64,7 +64,8 @@ export class Fibre {
     }
     const headers: Record<string, string> = {
       authorization: `Bearer ${this.#apiKey}`,
-      "user-agent": `fibre-sdk-typescript/${VERSION}`,
+      // a browser sends its own (a page with a session)
+      ...(typeof window === "undefined" ? { "user-agent": `fibre-sdk-typescript/${VERSION}` } : {}),
       ...o.headers,
     };
     let body: BodyInit | undefined = o.raw;

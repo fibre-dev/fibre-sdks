@@ -1,5 +1,5 @@
 export { Fibre, type FibreOptions } from "./client.js";
-export { Sandbox, type Adopted, type Checkpoint, type Rewound, type SandboxCreateOptions, type ShareLink, type ShareLinkInfo, type SandboxStats, type ActivityItem, type Schedule, type SandboxListOptions, type SpawnOptions, type RunOptions, type SandboxHooks, type SandboxHookChanges } from "./sandbox.js";
+export { Sandbox, type Adopted, type Checkpoint, type Rewound, type SandboxCreateOptions, type ShareLink, type ShareLinkInfo, type SandboxStats, type ActivityItem, type Schedule, type SandboxListOptions, type SpawnOptions, type RunOptions, type SandboxHooks, type SandboxHookChanges, type EmbedLink, type EmbedView, type SandboxSession } from "./sandbox.js";
 export { Command } from "./command.js";
 export { Files, type FileContent } from "./files.js";
 export { Snapshot } from "./snapshot.js";

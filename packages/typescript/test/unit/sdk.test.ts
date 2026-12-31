@@ -260,6 +260,42 @@ describe("sandboxes and files", () => {
     expect(sbx.hooks).toEqual({});
   });
 
+  it("sessions: made on the server, opened in the page with the session's token and address; revoke all", async () => {
+    const sess = { id: SBX.id, token: "fb_live_session", api_url: "https://api.example.test", expires_at: "2030-01-01T00:00:00.000Z" };
+    const f = fake([{ json: SBX }, { status: 201, json: sess }, { json: { id: SBX.id, revoked: 1 } }]);
+    const sbx = await Sandbox.create({}, f.client());
+    expect(await sbx.session({ expiresIn: 600 })).toEqual(sess);
+    expect(JSON.parse(f.calls[1].body as string)).toEqual({ expires_in_sec: 600 });
+    expect(f.calls[1].url.pathname).toBe(`/v1/sandboxes/${SBX.id}/sessions`);
+    expect(await sbx.revokeSessions()).toBe(1);
+    const seen: { url: string; auth: string }[] = [];
+    const orig = globalThis.fetch;
+    globalThis.fetch = (async (input: any, init: any) => {
+      seen.push({ url: String(input), auth: init.headers.authorization });
+      return new Response(JSON.stringify(SBX), { status: 200, headers: { "content-type": "application/json" } });
+    }) as any;
+    try {
+      const inPage = await Sandbox.fromSession(sess);
+      expect(inPage.id).toBe(SBX.id);
+      expect(seen[0]).toEqual({ url: `https://api.example.test/v1/sandboxes/${SBX.id}`, auth: "Bearer fb_live_session" });
+    } finally {
+      globalThis.fetch = orig;
+    }
+  });
+
+  it("embed links: the body in the API's names, the answer in the SDK's; revoke all", async () => {
+    const link = { id: SBX.id, view: "desktop", url: "https://example.test/v1/embed/x", origins: ["https://app.example.com"], read_only: true, expires_at: "2030-01-01T00:00:00.000Z" };
+    const f = fake([{ json: SBX }, { status: 201, json: link }, { status: 201, json: { ...link, view: "preview", read_only: false, expires_at: null } }, { json: { id: SBX.id, revoked: 2 } }]);
+    const sbx = await Sandbox.create({}, f.client());
+    const e = await sbx.embed({ view: "desktop", origins: ["https://app.example.com"], readOnly: true, expiresIn: 600 });
+    expect(f.calls[1].url.pathname).toBe(`/v1/sandboxes/${SBX.id}/embed`);
+    expect(JSON.parse(f.calls[1].body as string)).toEqual({ view: "desktop", origins: ["https://app.example.com"], expires_in_sec: 600, read_only: true });
+    expect([e.url, e.readOnly, e.expiresAt?.toISOString()]).toEqual([link.url, true, link.expires_at]);
+    expect((await sbx.embed({ view: "preview", origins: ["https://app.example.com"] })).expiresAt).toBeNull();
+    expect(await sbx.revokeEmbeds()).toBe(2);
+    expect(f.calls[3].method).toBe("DELETE");
+  });
+
   it("named commands that restart: spawn sends name, restart (kept) and max_restarts; found again by name", async () => {
     const named = { ...CMD, command_id: "c2", status: "detached", name: "web", restart: true, alive: true, restarts: 2, last_exit: 1 };
     const f = fake([{ json: SBX }, { status: 201, json: named }, { json: named }]);

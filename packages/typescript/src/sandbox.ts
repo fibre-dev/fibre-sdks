@@ -1,4 +1,4 @@
-import { defaultClient, type Fibre } from "./client.js";
+import { defaultClient, Fibre } from "./client.js";
 import { Command, ndjson } from "./command.js";
 import { Files } from "./files.js";
 import { Snapshot } from "./snapshot.js";
@@ -193,6 +193,33 @@ export interface ShareLinkInfo {
 }
 
 /** A share link just made. Its `url` and `token` are in this answer only. */
+/** What an embed link shows: a shell, the desktop, the sandbox's browser (its tabs), or the app at its address. */
+export type EmbedView = "terminal" | "desktop" | "browser" | "preview";
+
+/** A session for a web page (`session()`): hand all of it to the page, which opens it with `Sandbox.fromSession()`. */
+export interface SandboxSession {
+  /** The sandbox. */
+  id: string;
+  /** Works this sandbox only; treat it like a short-lived password. */
+  token: string;
+  /** The API's address for the page. */
+  api_url: string;
+  expires_at: string;
+}
+
+/** A link for your web app's `<iframe>` (`embed()`). */
+export interface EmbedLink {
+  /** Put it in `<iframe src>`. */
+  url: string;
+  view: EmbedView;
+  /** The only sites that may frame it. */
+  origins: string[];
+  /** Watch only: the desktop or browser takes no keys, pointer or clipboard. */
+  readOnly: boolean;
+  /** When it stops working; `null` for a public sandbox's preview (its address does not expire). */
+  expiresAt: Date | null;
+}
+
 export interface ShareLink extends ShareLinkInfo {
   /** The address with the link in it: opens in a browser as it is, and works for a webhook. */
   url: string;
@@ -285,6 +312,14 @@ export class Sandbox {
   }
 
   /** A sandbox you created earlier, by its id, asleep or awake. */
+  /**
+   * In a web page: this sandbox, through a session your server made with `session()`. The page then runs commands,
+   * uses files and opens the terminal of this sandbox only; your API key stays on your server.
+   */
+  static async fromSession(s: { id: string; token: string; api_url?: string }): Promise<Sandbox> {
+    return Sandbox.get(s.id, new Fibre({ apiKey: s.token, baseUrl: s.api_url }));
+  }
+
   static async get(id: string, client: Fibre = defaultClient()): Promise<Sandbox> {
     return new Sandbox(client, await client.json<SandboxData>("GET", `/v1/sandboxes/${encodeURIComponent(id)}`));
   }
@@ -472,6 +507,40 @@ export class Sandbox {
   /** Stop a share link working, by its `id`. */
   async revokeLink(id: string): Promise<void> {
     await this.#client.fetch("DELETE", `/v1/sandboxes/${this.id}/links/${encodeURIComponent(id)}`);
+  }
+
+  /**
+   * A link for your web app's `<iframe>`: this sandbox's terminal, desktop, browser or app (`preview`), so your user
+   * sees what it does while your key stays on your server. Only the sites in `origins` may frame it (https, or
+   * `http://localhost:<port>` while developing); it works for an hour, or `expiresIn` seconds (a day at most), and
+   * can be opened again until then. `readOnly` makes a desktop or browser watch-only. `port`: a preview of one
+   * published port. Call it from your server, then hand `url` to the page.
+   */
+  async embed(o: { view: EmbedView; origins: string[]; expiresIn?: number; readOnly?: boolean; port?: number }): Promise<EmbedLink> {
+    const r = await this.#client.json<{ url: string; view: EmbedView; origins: string[]; read_only: boolean; expires_at: string | null }>("POST", `/v1/sandboxes/${this.id}/embed`, {
+      body: { view: o.view, origins: o.origins, expires_in_sec: o.expiresIn, read_only: o.readOnly, port: o.port },
+      timeout: 120,
+    });
+    return { url: r.url, view: r.view, origins: r.origins, readOnly: r.read_only, expiresAt: r.expires_at ? new Date(r.expires_at) : null };
+  }
+
+  /**
+   * A session for a web page (call it on your server): a token that works this sandbox's files, commands and
+   * terminal only, for an hour or `expiresIn` seconds (a day at most), and the one kind of key the API takes from a
+   * page on another site. Send the whole answer to the page and open it there with `Sandbox.fromSession()`.
+   */
+  async session(o: { expiresIn?: number } = {}): Promise<SandboxSession> {
+    return this.#client.json<SandboxSession>("POST", `/v1/sandboxes/${this.id}/sessions`, { body: { expires_in_sec: o.expiresIn } });
+  }
+
+  /** Revoke every session of this sandbox: their tokens stop working at once. How many. */
+  async revokeSessions(): Promise<number> {
+    return (await this.#client.json<{ revoked: number }>("DELETE", `/v1/sandboxes/${this.id}/sessions`)).revoked;
+  }
+
+  /** Revoke every embed link of this sandbox: their pages stop and their connections close at once. How many. */
+  async revokeEmbeds(): Promise<number> {
+    return (await this.#client.json<{ revoked: number }>("DELETE", `/v1/sandboxes/${this.id}/embed`)).revoked;
   }
 
   /**

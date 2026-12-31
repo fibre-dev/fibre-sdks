@@ -266,6 +266,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sandboxes/{id}/embed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** An embed link for a web app's <iframe>: the sandbox's terminal, desktop, browser or app, framed only by the sites in `origins`, until it expires; your key stays on your server. A desktop or browser link can be watch-only (`read_only`) */
+        post: operations["postV1SandboxesIdEmbed"];
+        /** Revoke every embed link of the sandbox: their pages stop and their connections close at once */
+        delete: operations["deleteV1SandboxesIdEmbed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sandboxes/{id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A session for a web page: a short-lived token that reaches this sandbox's files, commands and terminal only, and the one kind of key the API takes from a page on another site. Make it on your server and hand the token to the page */
+        post: operations["postV1SandboxesIdSessions"];
+        /** Revoke every session of the sandbox: their tokens stop working at once */
+        delete: operations["deleteV1SandboxesIdSessions"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sandboxes/{id}/desktop": {
         parameters: {
             query?: never;
@@ -1021,7 +1057,7 @@ export interface components {
              * @description Stable: programs branch on it
              * @enum {string}
              */
-            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "invalid_grant" | "role_forbidden" | "member_not_found" | "owner_protected" | "cannot_change_self" | "already_member" | "invite_pending" | "invite_not_found" | "invite_other_address" | "account_not_found" | "invalid_ssh_key" | "ssh_key_exists" | "ssh_key_limit" | "ssh_key_not_found" | "sandbox_not_found" | "service_not_found" | "exec_timeout" | "invalid_schedule" | "schedule_limit" | "schedule_not_found" | "memory_in_use" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "sandbox_unreachable" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "snapshot_not_stored" | "snapshots_uploading" | "signup_not_found" | "expired_token" | "slow_down" | "link_required" | "link_not_found" | "link_limit" | "checkpoint_exists" | "checkpoint_limit" | "checkpoint_not_found" | "no_checkpoints" | "checkpoint_failed" | "rewind_failed" | "runtime_mismatch" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "secret_blocked" | "secret_host_blocked" | "secret_hosts_required" | "secret_unreadable" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
+            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "rate_limited" | "internal" | "unavailable" | "invalid_json" | "validation_failed" | "missing_credentials" | "invalid_api_key" | "invalid_token" | "invalid_credentials" | "email_taken" | "insufficient_scope" | "key_resource_bound" | "key_broader" | "unknown_scope" | "api_key_not_found" | "key_resource_not_found" | "invalid_grant" | "role_forbidden" | "member_not_found" | "owner_protected" | "cannot_change_self" | "already_member" | "invite_pending" | "invite_not_found" | "invite_other_address" | "account_not_found" | "session_forbidden" | "browser_key_refused" | "invalid_ssh_key" | "ssh_key_exists" | "ssh_key_limit" | "ssh_key_not_found" | "sandbox_not_found" | "service_not_found" | "exec_timeout" | "invalid_schedule" | "schedule_limit" | "schedule_not_found" | "memory_in_use" | "sandbox_limit" | "size_too_large" | "needs_vm" | "init_needs_vm" | "vm_unavailable" | "invalid_cursor" | "invalid_idempotency_key" | "idempotency_key_reused" | "idempotency_key_in_progress" | "runtime_conflict" | "snapshot_fields_fixed" | "create_failed" | "start_failed" | "engine_error" | "no_capacity" | "host_disk_full" | "already_running" | "not_running" | "command_required" | "exec_failed" | "sandbox_unreachable" | "engine_unreachable" | "command_not_found" | "path_required" | "invalid_path" | "file_not_found" | "file_is_directory" | "file_not_directory" | "file_permission_denied" | "file_exists" | "directory_not_empty" | "file_too_large" | "upload_aborted" | "disk_full" | "files_unsupported" | "restart_required" | "secret_not_found" | "snapshot_not_found" | "snapshot_exists" | "snapshot_source_not_found" | "snapshot_source_unsupported" | "snapshot_in_use" | "snapshot_failed" | "snapshot_timeout" | "snapshot_not_stored" | "snapshots_uploading" | "signup_not_found" | "expired_token" | "slow_down" | "link_required" | "link_not_found" | "link_limit" | "checkpoint_exists" | "checkpoint_limit" | "checkpoint_not_found" | "no_checkpoints" | "checkpoint_failed" | "rewind_failed" | "runtime_mismatch" | "image_required" | "image_not_owned" | "keep_unavailable" | "desktop_unavailable" | "browser_unavailable" | "browser_unreachable" | "image_registry_refused" | "image_not_found" | "image_access_denied" | "image_too_large" | "image_rate_limited" | "image_pull_failed" | "image_pull_timeout" | "image_ref_mismatch" | "image_ref_conflict" | "build_limit" | "payment_required" | "subscription_required" | "trial_limit" | "spend_limit" | "org_limit" | "billing_error" | "secret_blocked" | "secret_host_blocked" | "secret_hosts_required" | "secret_unreadable" | "billing_not_configured" | "billing_provider_error" | "invalid_plan" | "invalid_amount" | "webhook_url";
             /** @description As in the X-Request-Id header */
             request_id: string;
             /** Format: uri */
@@ -2587,6 +2623,184 @@ export interface operations {
                     "application/json": {
                         revoked: number;
                         stopped: boolean;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postV1SandboxesIdEmbed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description What the link shows: terminal (a shell), desktop, browser (the sandbox's browser, its tabs), preview (the app at its address)
+                     * @enum {string}
+                     */
+                    view: "terminal" | "desktop" | "browser" | "preview";
+                    /** @description The sites that may show it in an <iframe>: https origins, or http://localhost while developing */
+                    origins: string[];
+                    /** @description How long the link works: an hour unless given, a day at most */
+                    expires_in_sec?: number;
+                    /** @description Watch only: the desktop or browser takes no keys, pointer or clipboard */
+                    read_only?: boolean;
+                    /** @description preview: a published port's address instead of the sandbox's */
+                    port?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        view: string;
+                        /** @description Put it in an <iframe src> */
+                        url: string;
+                        origins: string[];
+                        read_only: boolean;
+                        /** @description null for a public sandbox's preview: its address does not expire */
+                        expires_at: string | null;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteV1SandboxesIdEmbed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        revoked: number;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postV1SandboxesIdSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description How long it works: an hour unless given, a day at most */
+                    expires_in_sec?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        /** @description For the page: `new Fibre({ apiKey: token, baseUrl: api_url })`, or `Sandbox.fromSession` */
+                        token: string;
+                        api_url: string;
+                        expires_at: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description An error; its code is listed at https://docs.fibre.dev/api-reference/errors */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteV1SandboxesIdSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        revoked: number;
                     } & {
                         [key: string]: unknown;
                     };

@@ -485,6 +485,28 @@ def test_private_addresses_private_on_create_and_update_share_links_revoke() -> 
     assert (fake.calls[5].method, json.loads(fake.calls[5].content), sbx.private) == ("PATCH", {"private": False}, False)
 
 
+def test_embed_links_and_revoke() -> None:
+    link = {"id": SBX["id"], "view": "desktop", "url": "https://example.test/v1/embed/x", "origins": ["https://app.example.com"], "read_only": True,
+            "expires_at": "2030-01-01T00:00:00.000Z"}
+    fake = Fake([SBX, (201, link), {"id": SBX["id"], "revoked": 1}])
+    sbx = Sandbox.get(SBX["id"], client=fake.client())
+    e = sbx.embed("desktop", origins=["https://app.example.com"], read_only=True, expires_in=600)
+    assert (fake.calls[1].method, fake.calls[1].url.path) == ("POST", f"/v1/sandboxes/{SBX['id']}/embed")
+    assert json.loads(fake.calls[1].content) == {"view": "desktop", "origins": ["https://app.example.com"], "expires_in_sec": 600, "read_only": True}
+    assert (e["url"], e["read_only"]) == (link["url"], True)
+    assert sbx.revoke_embeds() == 1
+    assert fake.calls[2].method == "DELETE"
+
+
+def test_sessions_for_a_web_page() -> None:
+    sess = {"id": SBX["id"], "token": "fb_live_session", "api_url": "https://api.example.test", "expires_at": "2030-01-01T00:00:00.000Z"}
+    fake = Fake([SBX, (201, sess), {"id": SBX["id"], "revoked": 1}])
+    sbx = Sandbox.get(SBX["id"], client=fake.client())
+    assert sbx.session(expires_in=600) == sess
+    assert (fake.calls[1].url.path, json.loads(fake.calls[1].content)) == (f"/v1/sandboxes/{SBX['id']}/sessions", {"expires_in_sec": 600})
+    assert sbx.revoke_sessions() == 1
+
+
 def test_adopt_a_sandbox_becomes_what_another_one_is_now() -> None:
     cp = {"name": "cp-4", "why": "rewind", "note": "kept from sbx-0000000002", "created_at": "2026-12-30T09:00:00Z"}
     answer = {"id": SBX["id"], "adopted_from": "sbx-0000000002", "checkpoint": cp, "undo": "cp-3", "status": "running"}

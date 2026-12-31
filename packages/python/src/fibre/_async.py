@@ -328,6 +328,45 @@ class AsyncSandbox:
         """This sandbox's live share links, newest first: what each opens, until when, when it was last used. Never a token."""
         return builtins.list((await self._client.json("GET", _core.path("v1", "sandboxes", self.id, "links")))["links"])
 
+    async def embed(
+        self,
+        view: str,
+        *,
+        origins: builtins.list[str],
+        expires_in: int | None = None,
+        read_only: bool | None = None,
+        port: int | None = None,
+    ) -> dict[str, Any]:
+        """
+        A link for your web app's ``<iframe>``: this sandbox's terminal, desktop, browser or app (``view="preview"``),
+        so your user sees what it does while your key stays on your server. Only the sites in ``origins`` may frame
+        it (https, or ``http://localhost:<port>`` while developing); it works for an hour, or ``expires_in`` seconds
+        (a day at most), and can be opened again until then. ``read_only`` makes a desktop or browser watch-only;
+        ``port`` is a preview of one published port. Returns ``url``, ``view``, ``origins``, ``read_only`` and
+        ``expires_at`` (``None`` for a public sandbox's preview). Call it from your server, then hand ``url`` to the page.
+        """
+        body: dict[str, Any] = {"view": view, "origins": origins}
+        body.update({k: v for k, v in (("expires_in_sec", expires_in), ("read_only", read_only), ("port", port)) if v is not None})
+        return cast(dict[str, Any], await self._client.json("POST", _core.path("v1", "sandboxes", self.id, "embed"), json=body, timeout=120))
+
+    async def session(self, *, expires_in: int | None = None) -> dict[str, Any]:
+        """
+        A session for a web page (call it on your server): a token that works this sandbox's files, commands and
+        terminal only, for an hour or ``expires_in`` seconds (a day at most), and the one kind of key the API takes
+        from a page on another site. Returns ``id``, ``token``, ``api_url`` and ``expires_at``: send them to the page,
+        which opens the sandbox with the TypeScript SDK's ``Sandbox.fromSession()``.
+        """
+        body = {"expires_in_sec": expires_in} if expires_in is not None else {}
+        return cast(dict[str, Any], await self._client.json("POST", _core.path("v1", "sandboxes", self.id, "sessions"), json=body))
+
+    async def revoke_sessions(self) -> int:
+        """Revoke every session of this sandbox: their tokens stop working at once. How many."""
+        return int((await self._client.json("DELETE", _core.path("v1", "sandboxes", self.id, "sessions")))["revoked"])
+
+    async def revoke_embeds(self) -> int:
+        """Revoke every embed link of this sandbox: their pages stop and their connections close at once. How many."""
+        return int((await self._client.json("DELETE", _core.path("v1", "sandboxes", self.id, "embed")))["revoked"])
+
     async def revoke_link(self, id: str) -> None:
         """Stop a share link working, by its ``id``."""
         await self._client.request("DELETE", _core.path("v1", "sandboxes", self.id, "links", id))
