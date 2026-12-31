@@ -246,6 +246,20 @@ describe("sandboxes and files", () => {
     expect(f.calls[0].body).toEqual(new Uint8Array([0, 1, 2]));
   });
 
+  it("hooks around sleep: on create, read back, changed and taken away on update", async () => {
+    const withHooks = { ...SBX, hooks: { before_sleep: "make save", after_wake: "make reconnect" } };
+    const f = fake([{ json: withHooks }, { json: { ...withHooks, hooks: { before_sleep: "make save" } } }, { json: { ...SBX, hooks: null } }]);
+    const sbx = await Sandbox.create({ hooks: { beforeSleep: "make save", afterWake: "make reconnect" } }, f.client());
+    expect(JSON.parse(f.calls[0].body as string).hooks).toEqual({ before_sleep: "make save", after_wake: "make reconnect" });
+    expect(sbx.hooks).toEqual({ beforeSleep: "make save", afterWake: "make reconnect" });
+    await sbx.update({ hooks: { afterWake: null } });
+    expect(JSON.parse(f.calls[1].body as string)).toEqual({ hooks: { after_wake: null } });
+    expect(sbx.hooks).toEqual({ beforeSleep: "make save" });
+    await sbx.update({ hooks: null });
+    expect(JSON.parse(f.calls[2].body as string)).toEqual({ hooks: null });
+    expect(sbx.hooks).toEqual({});
+  });
+
   it("named commands that restart: spawn sends name, restart (kept) and max_restarts; found again by name", async () => {
     const named = { ...CMD, command_id: "c2", status: "detached", name: "web", restart: true, alive: true, restarts: 2, last_exit: 1 };
     const f = fake([{ json: SBX }, { status: 201, json: named }, { json: named }]);

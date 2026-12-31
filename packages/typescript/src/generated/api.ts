@@ -1078,6 +1078,11 @@ export interface components {
             port_urls: {
                 [key: string]: string;
             };
+            /** @description Commands it runs around sleep: before_sleep (10 seconds before it sleeps when idle), after_wake (in the background after each wake) */
+            hooks?: {
+                before_sleep?: string;
+                after_wake?: string;
+            } | null;
         } & {
             [key: string]: unknown;
         };
@@ -1372,6 +1377,11 @@ export interface operations {
                             port_urls: {
                                 [key: string]: string;
                             };
+                            /** @description Commands it runs around sleep: before_sleep (10 seconds before it sleeps when idle), after_wake (in the background after each wake) */
+                            hooks?: {
+                                before_sleep?: string;
+                                after_wake?: string;
+                            } | null;
                         } & {
                             [key: string]: unknown;
                         })[];
@@ -1414,6 +1424,12 @@ export interface operations {
                     exposed_port?: number;
                     public_ports?: number[];
                     private?: boolean;
+                    hooks?: {
+                        /** @description Run before it sleeps when idle, with 10 seconds to finish */
+                        before_sleep?: string | null;
+                        /** @description Run in the background each time it wakes */
+                        after_wake?: string | null;
+                    };
                     lifetime_sec?: number;
                     idle_timeout_sec?: number;
                     snapshot?: string;
@@ -1522,6 +1538,11 @@ export interface operations {
                         port_urls: {
                             [key: string]: string;
                         };
+                        /** @description Commands it runs around sleep: before_sleep (10 seconds before it sleeps when idle), after_wake (in the background after each wake) */
+                        hooks?: {
+                            before_sleep?: string;
+                            after_wake?: string;
+                        } | null;
                         /** @description requested | snapshot | database | init:<init> | needs:<need> | default */
                         runtime_reason: string;
                         snapshot?: string;
@@ -1621,6 +1642,11 @@ export interface operations {
                         port_urls: {
                             [key: string]: string;
                         };
+                        /** @description Commands it runs around sleep: before_sleep (10 seconds before it sleeps when idle), after_wake (in the background after each wake) */
+                        hooks?: {
+                            before_sleep?: string;
+                            after_wake?: string;
+                        } | null;
                     } & {
                         [key: string]: unknown;
                     };
@@ -1693,6 +1719,12 @@ export interface operations {
                     };
                     public_ports?: number[];
                     private?: boolean;
+                    hooks?: {
+                        /** @description Run before it sleeps when idle, with 10 seconds to finish */
+                        before_sleep?: string | null;
+                        /** @description Run in the background each time it wakes */
+                        after_wake?: string | null;
+                    } | null;
                     /** @enum {string} */
                     size?: "xsmall" | "small" | "medium" | "large" | "xlarge";
                     restart?: boolean;
@@ -1755,6 +1787,11 @@ export interface operations {
                         port_urls: {
                             [key: string]: string;
                         };
+                        /** @description Commands it runs around sleep: before_sleep (10 seconds before it sleeps when idle), after_wake (in the background after each wake) */
+                        hooks?: {
+                            before_sleep?: string;
+                            after_wake?: string;
+                        } | null;
                         /** @description With size */
                         resize?: {
                             /**

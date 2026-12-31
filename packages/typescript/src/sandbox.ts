@@ -50,6 +50,9 @@ export interface SandboxCreateOptions {
   /** `true`: its addresses open only with a share link (`share()`), not for everybody who has them. A visit without
    * a link gets a 401 and does not wake it. */
   private?: boolean;
+  /** Commands it runs around sleep: `beforeSleep` before it sleeps when idle (10 seconds to finish), `afterWake` in
+   * the background each time it wakes. Their output: `command("before-sleep")` / `command("after-wake")`. */
+  hooks?: SandboxHooks;
   /** Start from a snapshot: a sandbox saved with its memory, already running where it was. */
   snapshot?: string;
   /** Which sites it may reach: `{ block: true }`, or `{ allow: ["example.com", …] }`. */
@@ -84,6 +87,24 @@ export interface SandboxListOptions {
   labels?: Record<string, string>;
   /** How many to fetch per page (50, at most 200). */
   pageSize?: number;
+}
+
+/** Commands a sandbox runs around sleep. */
+export interface SandboxHooks {
+  /** Run before it sleeps when idle; it has 10 seconds, then the sandbox sleeps. */
+  beforeSleep?: string;
+  /** Run in the background each time it wakes; the request that woke it does not wait. */
+  afterWake?: string;
+}
+
+/** For `update`: a hook given is set, `null` takes it away, one left out stays. */
+export interface SandboxHookChanges {
+  beforeSleep?: string | null;
+  afterWake?: string | null;
+}
+
+function wireHooks(h: SandboxHookChanges): { before_sleep?: string | null; after_wake?: string | null } {
+  return { ...(h.beforeSleep !== undefined ? { before_sleep: h.beforeSleep } : {}), ...(h.afterWake !== undefined ? { after_wake: h.afterWake } : {}) };
 }
 
 export interface SpawnOptions {
@@ -246,6 +267,7 @@ export class Sandbox {
       exposed_port: o.exposedPort,
       public_ports: o.publicPorts,
       private: o.private,
+      hooks: o.hooks ? wireHooks(o.hooks) : undefined,
       snapshot: o.snapshot,
       network: o.network,
       entrypoint: o.entrypoint,
@@ -323,6 +345,11 @@ export class Sandbox {
   get private(): boolean {
     return !!(this.#data as { private?: boolean }).private;
   }
+  /** The commands it runs around sleep (`{}` when none). */
+  get hooks(): SandboxHooks {
+    const h = (this.#data as { hooks?: { before_sleep?: string; after_wake?: string } | null }).hooks;
+    return { ...(h?.before_sleep ? { beforeSleep: h.before_sleep } : {}), ...(h?.after_wake ? { afterWake: h.after_wake } : {}) };
+  }
   get labels(): Record<string, string> {
     return this.#data.labels;
   }
@@ -353,9 +380,13 @@ export class Sandbox {
    * idle timeout, labels or published ports (the whole list: `[]` takes every one down), or make its addresses
    * private (`private: true`: they open only with a share link) or public again. A new `size` applies at once on
    * `standard` (programs keep running), when it wakes if asleep, and on a running `vm` when it next starts, or now with
-   * `restart: true` (files kept, running programs stop); `data.resize.applied` says which. */
-  async update(o: { lifetime?: number | null; idleTimeout?: number; labels?: Record<string, string>; publicPorts?: number[]; private?: boolean; size?: Size; restart?: boolean }): Promise<this> {
-    const body = { lifetime_sec: o.lifetime, idle_timeout_sec: o.idleTimeout, labels: o.labels, public_ports: o.publicPorts, private: o.private, size: o.size, restart: o.restart };
+   * `restart: true` (files kept, running programs stop); `data.resize.applied` says which. `hooks` sets the commands it
+   * runs around sleep: a hook left out stays, `null` takes one away, `hooks: null` takes both. */
+  async update(o: { lifetime?: number | null; idleTimeout?: number; labels?: Record<string, string>; publicPorts?: number[]; private?: boolean; size?: Size; restart?: boolean; hooks?: SandboxHookChanges | null }): Promise<this> {
+    const body = {
+      lifetime_sec: o.lifetime, idle_timeout_sec: o.idleTimeout, labels: o.labels, public_ports: o.publicPorts, private: o.private, size: o.size, restart: o.restart,
+      ...(o.hooks !== undefined ? { hooks: o.hooks === null ? null : wireHooks(o.hooks) } : {}),
+    };
     this.#data = { ...this.#data, ...(await this.#client.json<SandboxData>("PATCH", `/v1/sandboxes/${this.id}`, { body })) };
     return this;
   }

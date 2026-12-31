@@ -87,6 +87,7 @@ def create_body(
     network: dict[str, Any] | None,
     entrypoint: list[str] | None,
     ready: str | None,
+    hooks: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     return compact(
         {
@@ -104,6 +105,7 @@ def create_body(
             "exposed_port": exposed_port,
             "public_ports": list(public_ports) if public_ports is not None else None,
             "private": private,
+            "hooks": hooks,
             "snapshot": snapshot,
             "network": network,
             "entrypoint": entrypoint,

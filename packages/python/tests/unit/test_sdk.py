@@ -325,6 +325,20 @@ def test_snapshot_browser_and_desktop_send_and_read_the_api_s_fields() -> None:
     assert fake.calls[-1].method == "DELETE" and fake.calls[-1].url.path == "/v1/snapshots/t1"
 
 
+def test_hooks_around_sleep() -> None:
+    with_hooks = {**SBX, "hooks": {"before_sleep": "make save", "after_wake": "make reconnect"}}
+    fake = Fake([with_hooks, {**with_hooks, "hooks": {"before_sleep": "make save"}}, {**SBX, "hooks": None}])
+    sbx = Sandbox.create(hooks={"before_sleep": "make save", "after_wake": "make reconnect"}, client=fake.client())
+    assert json.loads(fake.calls[0].content)["hooks"] == {"before_sleep": "make save", "after_wake": "make reconnect"}
+    assert sbx.hooks == {"before_sleep": "make save", "after_wake": "make reconnect"}
+    sbx.update(hooks={"after_wake": None})
+    assert json.loads(fake.calls[1].content) == {"hooks": {"after_wake": None}}
+    assert sbx.hooks == {"before_sleep": "make save"}
+    sbx.update(hooks=None)
+    assert json.loads(fake.calls[2].content) == {"hooks": None}
+    assert sbx.hooks == {}
+
+
 def test_named_commands_that_restart() -> None:
     named = {**CMD, "command_id": "c2", "status": "detached", "name": "web", "restart": True, "alive": True, "restarts": 2, "last_exit": 1}
     fake = Fake([SBX, (201, named), named])

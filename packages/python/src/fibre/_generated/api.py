@@ -153,6 +153,15 @@ class SecretBinding(TypedDict):
     per_day: NotRequired[int]
 
 
+class Hooks(TypedDict):
+    """
+    Commands it runs around sleep: before_sleep (10 seconds before it sleeps when idle), after_wake (in the background after each wake)
+    """
+
+    before_sleep: NotRequired[str]
+    after_wake: NotRequired[str]
+
+
 class Sandbox(TypedDict):
     id: str
     status: str
@@ -175,6 +184,7 @@ class Sandbox(TypedDict):
     url: str
     public_ports: list[int]
     port_urls: dict[str, str]
+    hooks: NotRequired[Hooks | None]
 
 
 class Command(TypedDict):
