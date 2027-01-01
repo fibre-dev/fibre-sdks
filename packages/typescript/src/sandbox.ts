@@ -74,7 +74,7 @@ export interface SandboxCreateOptions {
   idempotencyKey?: string;
 }
 
-/** Waits until something listens on a port in the sandbox (research/dx/60-): the kernel's socket tables, any image. */
+/** Waits until something listens on a port in the sandbox: the kernel's socket tables, any image. */
 const WAIT_PORT = `p=\$(printf '%04X' "\$1"); end=\$(( \$(date +%s) + \$2 ))
 while :; do
   if grep -Eq "^ *[0-9]+: [0-9A-F]+:\$p [0-9A-F]+:0000 0A" /proc/net/tcp /proc/net/tcp6 2>/dev/null; then exit 0; fi
