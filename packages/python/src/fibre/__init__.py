@@ -14,6 +14,7 @@ from ._async import AsyncCommand, AsyncFiles, AsyncSandbox, AsyncSecret, AsyncSn
 from ._client import AsyncFibre, Fibre
 from ._sandbox import Command, Files, Sandbox, Secret, Snapshot
 from ._computer import AsyncComputer, Computer
+from ._domains import AsyncDomains, Domains
 from ._types import (
     BrowserLinks,
     CommandData,
@@ -46,7 +47,7 @@ from .errors import (
 
 __version__ = VERSION
 __all__ = [
-    "AsyncCommand", "AsyncComputer", "Computer", "AsyncFibre", "AsyncFiles", "AsyncSandbox", "AsyncSecret", "AsyncSnapshot", "AuthenticationError", "BrowserLinks", "Command",
+    "AsyncCommand", "AsyncComputer", "AsyncDomains", "Computer", "Domains", "AsyncFibre", "AsyncFiles", "AsyncSandbox", "AsyncSecret", "AsyncSnapshot", "AuthenticationError", "BrowserLinks", "Command",
     "CommandData", "DesktopLink", "Secret", "Snapshot", "SnapshotData",
     "CommandLine", "CommandResult", "ConflictError", "Fibre", "FibreConnectionError", "FibreError", "FibreTimeoutError",
     "FileEntry", "FileStat", "Files", "Need", "NotFoundError", "OutputChunk", "PaymentRequiredError", "PermissionDeniedError",

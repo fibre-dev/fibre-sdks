@@ -11,6 +11,7 @@ from typing import Any, cast, AsyncGenerator, AsyncIterator
 
 from . import _core
 from ._computer import AsyncComputer
+from ._domains import AsyncDomains
 from ._client import AsyncFibre, default_async_client
 from ._types import BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, FileEntry, FileStat, Need, OutputChunk, Runtime, SandboxData, Size, SnapshotData
 from .errors import FibreConnectionError, FibreTimeoutError
@@ -37,6 +38,8 @@ class AsyncSandbox:
         self.files = AsyncFiles(client, self.id)
         """Its files: write, read, list, stat, remove."""
         self.computer = AsyncComputer(client, self.id)
+        self.domains = AsyncDomains(client, self.id)
+        """Its custom domains: ``add``, ``list``, ``remove``."""
         """Its desktop (``needs=["desktop"]``), driven as computer-use models do: screenshots, clicks, typing, keys; and
         the model makers' own calls with ``anthropic()``, ``openai()``, ``gemini()``."""
 

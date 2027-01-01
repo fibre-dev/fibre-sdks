@@ -225,3 +225,28 @@ def test_async_the_same_calls() -> None:
         r = await c.gemini([{"name": "click", "call_id": "a", "arguments": {"x": 1, "y": 1, "safety_decision": {"decision": "require_confirmation", "explanation": "ok?"}}}], on_safety_check=yes)
         assert json.loads(r[0]["result"][0]["text"])["safety_acknowledgement"] == "true"
     asyncio.run(main())
+
+
+def test_domains_add_list_remove() -> None:
+    calls: list[tuple[str, str, Any]] = []
+    row = {"domain": "app.example.com", "port": None, "status": "pending", "target": "sbx-0123456789--acme.fibre.run",
+           "records": [{"type": "CNAME", "name": "app.example.com", "value": "sbx-0123456789--acme.fibre.run"}], "url": "https://app.example.com", "created_at": "t"}
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        body = json.loads(request.content) if request.content else None
+        calls.append((request.method, request.url.path, body))
+        if request.method == "GET":
+            return httpx2.Response(200, json={"domains": [row]})
+        if request.method == "DELETE":
+            return httpx2.Response(200, json={"domain": row["domain"], "removed": True})
+        return httpx2.Response(201, json=row)
+
+    sbx = Sandbox(Fibre(api_key="k", base_url="https://api.test", transport=httpx2.MockTransport(handler), max_retries=0), SBX)  # type: ignore[arg-type]
+    assert sbx.domains.add("app.example.com", port=3000)["target"] == row["target"]
+    assert sbx.domains.list()[0]["status"] == "pending"
+    sbx.domains.remove("app.example.com")
+    assert calls == [
+        ("POST", "/v1/sandboxes/sbx-0123456789/domains", {"domain": "app.example.com", "port": 3000}),
+        ("GET", "/v1/sandboxes/sbx-0123456789/domains", None),
+        ("DELETE", "/v1/sandboxes/sbx-0123456789/domains/app.example.com", None),
+    ]

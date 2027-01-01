@@ -2,6 +2,7 @@ import { defaultClient, Fibre } from "./client.js";
 import { Command, ndjson } from "./command.js";
 import { Files } from "./files.js";
 import { Computer } from "./computer.js";
+import { Domains } from "./domains.js";
 import { Snapshot } from "./snapshot.js";
 import { ConnectionError, FibreError, TimeoutError, ValidationError } from "./errors.js";
 import { wireRules, type SandboxSecret, type SecretBinding, type SecretLogOptions, type SecretRequest, type SecretValue } from "./secret.js";
@@ -270,6 +271,8 @@ export class Sandbox {
   /** Its desktop (`needs: ["desktop"]`), driven as computer-use models do: screenshots, clicks, typing, keys; and the
    * model makers' own calls with `anthropic()`, `openai()`, `gemini()`. */
   readonly computer: Computer;
+  /** Its custom domains: `add`, `list`, `remove`. */
+  readonly domains: Domains;
   #data: SandboxData;
   readonly #client: Fibre;
 
@@ -280,6 +283,7 @@ export class Sandbox {
     this.id = data.id;
     this.files = new Files(client, data.id);
     this.computer = new Computer(client, data.id);
+    this.domains = new Domains(client, data.id);
   }
 
   /** Create and start a sandbox; the answer comes once it is running. */

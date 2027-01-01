@@ -202,3 +202,24 @@ describe("computer: Gemini's calls", () => {
     expect(JSON.parse(ok[0].result[0].text).safety_acknowledgement).toBe("true");
   });
 });
+
+describe("domains", () => {
+  it("add, list and remove, as the API names them", async () => {
+    const calls: { method: string; url: string; body: any }[] = [];
+    const row = { domain: "app.example.com", port: null, status: "pending", target: "sbx-0123456789--acme.fibre.run", records: [{ type: "CNAME", name: "app.example.com", value: "sbx-0123456789--acme.fibre.run" }], url: "https://app.example.com", created_at: "t" };
+    const fetchFn = (async (input: string, init: RequestInit = {}) => {
+      calls.push({ method: init.method ?? "GET", url: new URL(input).pathname, body: init.body ? JSON.parse(String(init.body)) : undefined });
+      const body = init.method === "GET" ? { domains: [row] } : init.method === "DELETE" ? { domain: row.domain, removed: true } : row;
+      return new Response(JSON.stringify(body), { status: init.method === "POST" ? 201 : 200, headers: { "content-type": "application/json" } });
+    }) as unknown as typeof fetch;
+    const sbx = new (Sandbox as any)(new Fibre({ apiKey: "k", baseUrl: "https://api.test", fetch: fetchFn, maxRetries: 0 }), SBX) as Sandbox;
+    expect((await sbx.domains.add("app.example.com", { port: 3000 })).target).toBe(row.target);
+    expect((await sbx.domains.list())[0].status).toBe("pending");
+    await sbx.domains.remove("app.example.com");
+    expect(calls.map((c) => [c.method, c.url, c.body])).toEqual([
+      ["POST", "/v1/sandboxes/sbx-0123456789/domains", { domain: "app.example.com", port: 3000 }],
+      ["GET", "/v1/sandboxes/sbx-0123456789/domains", undefined],
+      ["DELETE", "/v1/sandboxes/sbx-0123456789/domains/app.example.com", undefined],
+    ]);
+  });
+});
