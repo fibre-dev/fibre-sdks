@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Any, cast, Generator, Iterator
 
 from . import _core
+from ._computer import Computer
 from ._client import Fibre, default_client
 from ._types import BrowserLinks, CommandData, CommandLine, CommandResult, DesktopLink, FileEntry, FileStat, Need, OutputChunk, Runtime, SandboxData, Size, SnapshotData
 from .errors import FibreConnectionError, FibreTimeoutError
@@ -32,6 +33,9 @@ class Sandbox:
         self.id: str = data["id"]
         self.files = Files(client, self.id)
         """Its files: write, read, list, stat, remove."""
+        self.computer = Computer(client, self.id)
+        """Its desktop (``needs=["desktop"]``), driven as computer-use models do: screenshots, clicks, typing, keys; and
+        the model makers' own calls with ``anthropic()``, ``openai()``, ``gemini()``."""
 
     @classmethod
     def create(
