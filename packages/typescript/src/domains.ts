@@ -11,6 +11,8 @@ export interface SandboxDomain {
   target: string;
   /** the DNS records to add */
   records: { type: "CNAME"; name: string; value: string }[];
+  /** for a root domain, which cannot be a CNAME: this TXT record, beside an A or ALIAS record to Fibre, proves it is yours */
+  verification?: { type: "TXT"; name: string; value: string };
   /** while pending: what is missing */
   error?: string;
   url: string;

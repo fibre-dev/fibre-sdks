@@ -18,7 +18,8 @@ class Domains:
 
     def add(self, domain: str, *, port: int | None = None) -> dict[str, Any]:
         """Add a domain, for the sandbox's own address or a published ``port``. Returns it with ``status``
-        (``pending`` until its DNS reaches Fibre), ``target`` and the ``records`` to add."""
+        (``pending`` until its DNS names this sandbox), ``target``, the ``records`` to add and, for a root domain, the
+        ``verification`` TXT record."""
         return cast(dict[str, Any], self._client.json("POST", self._base, json=_core.compact({"domain": domain, "port": port})))
 
     def list(self) -> list[dict[str, Any]]:
