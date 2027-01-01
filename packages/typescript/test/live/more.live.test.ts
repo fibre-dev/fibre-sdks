@@ -97,6 +97,39 @@ describe.skipIf(!live)("snapshots, browser and desktop against a real API", { ti
     await sbx.delete();
   });
 
+  it("computer: the screen, a zoom, a turn that stops at its first failure, and Claude's calls answered in Claude's format", async () => {
+    const sbx = await Sandbox.create({ needs: ["desktop"], labels, lifetime: 600 });
+    const png = await sbx.computer.screenshot();
+    expect(Array.from(png.slice(1, 4))).toEqual([80, 78, 71]);
+    expect(await sbx.computer.screen()).toEqual({ width: 1280, height: 800 });
+    const zoom = await sbx.computer.screenshot({ region: [0, 0, 200, 100] });
+    expect(new DataView(zoom.buffer, zoom.byteOffset).getUint32(16)).toBe(200);
+    await sbx.computer.move(100, 120);
+    expect(await sbx.computer.cursor()).toEqual({ x: 100, y: 120 });
+    const turn = await sbx.computer.act([{ action: "key", text: "Escape" }, { action: "key", text: "NoSuchKey" }, { action: "left_click" }], { screenshot: true });
+    expect(turn.results.map((r) => r.ok)).toEqual([true, false, false]);
+    expect(turn.results[2].error).toBe("not_executed");
+    expect(turn.screenshot?.width).toBe(1280);
+    const claude = [
+      { type: "tool_use", id: "t1", name: "left_click", toolset_name: "computer", input: { coordinate: [640, 400] } },
+      { type: "tool_use", id: "t2", name: "zoom", toolset_name: "computer", input: { region: [0, 0, 100, 50] } },
+      { type: "tool_use", id: "t3", name: "left_click", toolset_name: "computer", input: { coordinate: [9999, 1] } },
+      { type: "tool_use", id: "t4", name: "screenshot", toolset_name: "computer", input: {} },
+    ];
+    const out = await sbx.computer.anthropic(claude);
+    expect(out[0].content).toEqual([{ type: "text", text: "OK" }]);
+    expect(out[1].content[0].type).toBe("image");
+    expect(out[2].is_error).toBe(true);
+    expect(out[2].content).toMatch(/outside the 1280x800 screen/);
+    expect(out[3].content).toBe("Not executed: an earlier computer action in this turn failed.");
+    const oa = await sbx.computer.openai({ call_id: "c1", actions: [{ type: "keypress", keys: ["CTRL", "A"] }, { type: "scroll", x: 640, y: 400, scroll_x: 0, scroll_y: 300 }] });
+    expect(oa.output.image_url).toMatch(/^data:image\/png;base64,iVBOR/);
+    const gm = await sbx.computer.gemini([{ type: "function_call", name: "click", call_id: "g1", arguments: { x: 500, y: 500 } }, { type: "function_call", name: "hotkey", call_id: "g2", arguments: { keys: ["ctrl", "l"] } }]);
+    expect(gm[1].result[1].mime_type).toBe("image/png");
+    expect(await sbx.computer.cursor()).toEqual({ x: 640, y: 400 });
+    await sbx.delete();
+  });
+
   it("an unknown snapshot is a typed error", async () => {
     const e = await Sandbox.create({ snapshot: `${RUN}-none`, labels }).catch((x) => x);
     expect(e).toBeInstanceOf(FibreError);

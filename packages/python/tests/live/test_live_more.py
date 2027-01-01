@@ -115,6 +115,32 @@ def test_desktop_a_single_use_link_to_a_desktop_sandbox() -> None:
         assert sbx.run("DISPLAY=:1 scrot -o /tmp/s.png && echo shot").stdout == "shot\n"
 
 
+def test_computer_the_screen_a_zoom_a_turn_that_stops_and_the_model_makers_formats() -> None:
+    with Sandbox.create(needs=["desktop"], labels=LABELS, lifetime=600) as sbx:
+        c = sbx.computer
+        assert c.screenshot()[1:4] == b"PNG"
+        assert c.screen() == {"width": 1280, "height": 800}
+        assert int.from_bytes(c.screenshot(region=(0, 0, 200, 100))[16:20], "big") == 200
+        c.move(100, 120)
+        assert c.cursor() == {"x": 100, "y": 120}
+        turn = c.act([{"action": "key", "text": "Escape"}, {"action": "key", "text": "NoSuchKey"}, {"action": "left_click"}], screenshot=True)
+        assert [r["ok"] for r in turn["results"]] == [True, False, False]
+        assert turn["results"][2]["error"] == "not_executed" and turn["screenshot"]["width"] == 1280
+        out = c.anthropic([
+            {"type": "tool_use", "id": "t1", "name": "left_click", "toolset_name": "computer", "input": {"coordinate": [640, 400]}},
+            {"type": "tool_use", "id": "t2", "name": "left_click", "toolset_name": "computer", "input": {"coordinate": [9999, 1]}},
+            {"type": "tool_use", "id": "t3", "name": "screenshot", "toolset_name": "computer", "input": {}},
+        ])
+        assert out[0]["content"] == [{"type": "text", "text": "OK"}]
+        assert out[1]["is_error"] and "outside the 1280x800 screen" in out[1]["content"]
+        assert out[2]["content"] == "Not executed: an earlier computer action in this turn failed."
+        oa = c.openai({"call_id": "c1", "actions": [{"type": "keypress", "keys": ["CTRL", "A"]}]})
+        assert oa["output"]["image_url"].startswith("data:image/png;base64,iVBOR")
+        gm = c.gemini([{"type": "function_call", "name": "click", "call_id": "g1", "arguments": {"x": 500, "y": 500}}])
+        assert gm[0]["result"][1]["mime_type"] == "image/png"
+        assert c.cursor() == {"x": 640, "y": 400}
+
+
 def test_an_unknown_snapshot_is_a_typed_error() -> None:
     with pytest.raises(FibreError) as e:
         Sandbox.create(snapshot=f"{RUN}-none", labels=LABELS)
